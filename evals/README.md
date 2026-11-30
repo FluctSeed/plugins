@@ -28,11 +28,12 @@ Run deterministic CI validation (no network or LLM calls):
 bun scripts/eval-skills.ts --mode dry-run
 ```
 
-Run clean-room live trajectory evaluation (and paired with-vs-without ablation):
+Run clean-room live trajectory evaluation (and paired with-vs-without ablation) or live trigger disambiguation (comma-separated `--filter` supported):
 
 ```bash
 bun scripts/eval-skills.ts --mode live --harness claude --ablation
-bun scripts/eval-skills.ts --mode live --harness codex --filter wf-real-implement-autonomous-checkpoints
+bun scripts/eval-skills.ts --mode live-triggers --harness <claude|agy>
+bun scripts/eval-skills.ts --mode live --harness codex --filter wf-real-status-dashboard
 bun scripts/eval-skills.ts --mode live --harness agy
 ```
 

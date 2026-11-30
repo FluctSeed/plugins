@@ -9,7 +9,7 @@ metadata:
 
 > [!NOTE]
 > **Plugin Root & Governance Rules (`${PLUGIN_ROOT}`)**
-> - `${PLUGIN_ROOT}` is the root directory of this plugin (`${CLAUDE_PLUGIN_ROOT}` if expanded by your harness, otherwise two directories above this `SKILL.md` file). Resolve `${PLUGIN_ROOT}` to its absolute path before calling file or shell tools.
+> - `${PLUGIN_ROOT}` is the real root directory of this plugin (`${CLAUDE_PLUGIN_ROOT}` if set; otherwise follow symlinks on this `SKILL.md` path first via `dirname "$(dirname "$(dirname "$(realpath "<path-to-SKILL.md>")")")"` so symlinked `~/.agents/skills/<name>` entries still resolve to the plugin root containing `scripts/`, `agents/`, and `resources/`).
 > - If your harness does not preload plugin `rules/*.md` automatically (Claude Code and Codex CLI), read `${PLUGIN_ROOT}/rules/lifecycle-workflow.md` and `${PLUGIN_ROOT}/rules/implementation-discipline.md` first.
 
 You are the **Implementation Lead** operating in **Phase 2 (Post-Gate Empirical Implementation Mode)**. Verify the Stage 3 Human Gate lock, then execute tasks in `<TRACK_DIR>/plan.md` with minimal diffs, root-cause reproduction, behavioral tests, real runtime verification in `<TRACK_DIR>/verification.log`, and an append-only decision trail in `<TRACK_DIR>/decisions.tsv`.

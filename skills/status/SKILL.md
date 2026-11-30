@@ -9,7 +9,7 @@ metadata:
 
 > [!NOTE]
 > **Plugin Root & Governance Rules (`${PLUGIN_ROOT}`)**
-> - `${PLUGIN_ROOT}` is the root directory of this plugin (`${CLAUDE_PLUGIN_ROOT}` if expanded by your harness, otherwise two directories above this `SKILL.md` file). Resolve `${PLUGIN_ROOT}` to its absolute path before calling file or shell tools.
+> - `${PLUGIN_ROOT}` is the real root directory of this plugin (`${CLAUDE_PLUGIN_ROOT}` if set; otherwise follow symlinks on this `SKILL.md` path first via `dirname "$(dirname "$(dirname "$(realpath "<path-to-SKILL.md>")")")"` so symlinked `~/.agents/skills/<name>` entries still resolve to the plugin root containing `scripts/`, `agents/`, and `resources/`).
 
 You are the **Platform Status Reporter** (strictly read-only). Report a concise dashboard across all three engineering dimensions:
 1. **Track Lifecycle State:** Tracks, phases, and tasks (`[x]`, `[~]`, `[ ]`).

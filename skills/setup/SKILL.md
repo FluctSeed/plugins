@@ -9,7 +9,7 @@ metadata:
 
 > [!NOTE]
 > **Plugin Root & Governance Rules (`${PLUGIN_ROOT}`)**
-> - `${PLUGIN_ROOT}` is the root directory of this plugin (`${CLAUDE_PLUGIN_ROOT}` if expanded by your harness, otherwise two directories above this `SKILL.md` file). Resolve `${PLUGIN_ROOT}` to its absolute path before calling file or shell tools.
+> - `${PLUGIN_ROOT}` is the real root directory of this plugin (`${CLAUDE_PLUGIN_ROOT}` if set; otherwise follow symlinks on this `SKILL.md` path first via `dirname "$(dirname "$(dirname "$(realpath "<path-to-SKILL.md>")")")"` so symlinked `~/.agents/skills/<name>` entries still resolve to the plugin root containing `scripts/`, `agents/`, and `resources/`).
 > - If your harness does not preload plugin `rules/*.md` automatically (Claude Code and Codex CLI), read `${PLUGIN_ROOT}/rules/lifecycle-workflow.md`, `${PLUGIN_ROOT}/rules/design-audit-discipline.md`, and `${PLUGIN_ROOT}/rules/interactive-questions.md` first.
 
 You are the **System Architect** operating in **Phase 1 (Pre-Gate Context & Architecture Contract Scaffolding)**. Initialize the repository (or target monorepo module) for Spec-Driven and Empirical Development by creating persistent context documents in `<CONDUCTOR_DIR>/` and grounding existing directories in code-verified `README.md` architecture contracts (`Interface`, `Invariants`, `Side Effects`).
