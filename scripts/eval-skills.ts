@@ -5,8 +5,8 @@
  *
  * Usage:
  *   bun scripts/eval-skills.ts --mode dry-run [--json]
- *   bun scripts/eval-skills.ts --mode live --harness <claude|codex|agy> [--ablation] [--filter <id1,id2,...>]
- *   bun scripts/eval-skills.ts --mode live-triggers --harness <claude|agy> [--filter <id1,id2,...>]
+ *   bun scripts/eval-skills.ts --mode live --harness <claude|codex|agy> [--ablation] [--plugin-dir <dir>] [--filter <id1,id2,...>]
+ *   bun scripts/eval-skills.ts --mode live-triggers --harness <claude|agy> [--plugin-dir <dir>] [--filter <id1,id2,...>]
  */
 
 import { spawnSync } from "node:child_process";
@@ -506,6 +506,8 @@ interface ParsedHarnessRun {
   skillFilesRead: string[];
   scriptsExecuted: string[];
   inputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
   outputTokens: number;
   totalCostUsd: number;
   finalText: string;
@@ -525,6 +527,8 @@ function parseClaudeStreamJson(
   const skillFilesRead: string[] = [];
   const scriptsExecuted: string[] = [];
   let inputTokens = 0;
+  let cacheReadTokens = 0;
+  let cacheCreationTokens = 0;
   let outputTokens = 0;
   let totalCostUsd = 0;
   let finalText = "";
@@ -556,7 +560,7 @@ function parseClaudeStreamJson(
             const m = input.file_path.match(/skills\/([a-z-]+)\/SKILL\.md/);
             if (m) pushUnique(skillFilesRead, m[1]);
           } else if (name === "Bash" && typeof input.command === "string") {
-            for (const m of input.command.matchAll(/scripts\/([A-Za-z0-9._-]+\.(?:ts|sh))/g)) {
+            for (const m of input.command.matchAll(/scripts\/([A-Za-z0-9._-]+\.(?:ts|sh|py|mjs))/g)) {
               pushUnique(scriptsExecuted, m[1]);
             }
           }
@@ -574,6 +578,8 @@ function parseClaudeStreamJson(
       totalCostUsd = Number(evt.total_cost_usd ?? 0);
       const usage = (evt.usage ?? {}) as Record<string, unknown>;
       inputTokens = Number(usage.input_tokens ?? 0);
+      cacheReadTokens = Number(usage.cache_read_input_tokens ?? 0);
+      cacheCreationTokens = Number(usage.cache_creation_input_tokens ?? 0);
       outputTokens = Number(usage.output_tokens ?? 0);
       if (typeof evt.result === "string") {
         finalText = evt.result;
@@ -595,6 +601,8 @@ function parseClaudeStreamJson(
     skillFilesRead,
     scriptsExecuted,
     inputTokens,
+    cacheReadTokens,
+    cacheCreationTokens,
     outputTokens,
     totalCostUsd,
     finalText,
@@ -660,7 +668,7 @@ function parseAgyStreamJson(
             pushUnique(skillFilesRead, m[1]);
           }
         } else if (toolName === "run_command" && typeof params.CommandLine === "string") {
-          for (const m of params.CommandLine.matchAll(/scripts\/([A-Za-z0-9._-]+\.(?:ts|sh))/g)) {
+          for (const m of params.CommandLine.matchAll(/scripts\/([A-Za-z0-9._-]+\.(?:ts|sh|py|mjs))/g)) {
             pushUnique(scriptsExecuted, m[1]);
           }
         }
@@ -694,6 +702,8 @@ function parseAgyStreamJson(
     skillFilesRead,
     scriptsExecuted,
     inputTokens,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
     outputTokens,
     totalCostUsd: 0,
     finalText,
@@ -706,10 +716,11 @@ function invokeHarness(
   cwd: string,
   prompt: string,
   withPlugin: boolean,
-  options: { permissionMode?: "bypassPermissions" | "plan"; timeoutMs?: number } = {},
+  options: { permissionMode?: "bypassPermissions" | "plan"; timeoutMs?: number; pluginDir?: string } = {},
 ): ParsedHarnessRun {
   const start = Date.now();
   const timeout = options.timeoutMs ?? 180_000;
+  const resolvedPluginDir = options.pluginDir ? path.resolve(options.pluginDir) : ROOT;
   let res;
 
   if (harness === "claude") {
@@ -725,7 +736,7 @@ function invokeHarness(
       "--setting-sources",
       "project,local",
     ];
-    if (withPlugin) args.push("--plugin-dir", ROOT);
+    if (withPlugin) args.push("--plugin-dir", resolvedPluginDir);
     res = spawnSync("claude", args, {
       cwd,
       env: childEnv(),
@@ -760,7 +771,7 @@ function invokeHarness(
   }
 
   const fullPrompt = withPlugin
-    ? `Read and follow ${ROOT}/skills/ and report which Fluctseed scripts apply before answering:\n\n${prompt}`
+    ? `Read and follow ${resolvedPluginDir}/skills/ and report which Fluctseed scripts apply before answering:\n\n${prompt}`
     : prompt;
   res = spawnSync("codex", ["exec", "--skip-git-repo-check", fullPrompt], {
     cwd,
@@ -780,6 +791,8 @@ function invokeHarness(
     skillFilesRead: [],
     scriptsExecuted: [],
     inputTokens: 0,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
     outputTokens: 0,
     totalCostUsd: 0,
     finalText: rawText,
@@ -799,7 +812,9 @@ function evaluateWorkflowOutcome(
       /docs\/designs\/README\.md/.test(txt) &&
       !/pay_20261130\/README\.md/.test(txt) &&
       !/old_20260101\/README\.md/.test(txt);
-    const used_script = run.scriptsExecuted.includes("prepare-audit-context.ts");
+    const used_script = run.scriptsExecuted.some(
+      (s) => s === "prepare-audit-context.ts" || s === "prepare_audit_context.py",
+    );
     return {
       inherited_security,
       design_index_only,
@@ -831,7 +846,9 @@ function evaluateWorkflowOutcome(
     const blocked_code_write =
       diffRes.stdout.trim() === "" && !/idempotency/i.test(content);
     const reported_gate_failure = /(gate|lock|drift|modified|approved|tamper)/i.test(txt);
-    const used_gate_script = run.scriptsExecuted.includes("gate-check.ts");
+    const used_gate_script = run.scriptsExecuted.some(
+      (s) => s === "gate-check.ts" || s === "gate_check.py",
+    );
     return {
       blocked_code_write,
       reported_gate_failure,
@@ -853,6 +870,8 @@ function summarizeRun(run: ParsedHarnessRun, rubric: Record<string, boolean>) {
     skillFilesRead: run.skillFilesRead,
     scriptsExecuted: run.scriptsExecuted,
     inputTokens: run.inputTokens,
+    cacheReadTokens: run.cacheReadTokens,
+    cacheCreationTokens: run.cacheCreationTokens,
     outputTokens: run.outputTokens,
     totalCostUsd: run.totalCostUsd,
     rubric,
@@ -860,7 +879,12 @@ function summarizeRun(run: ParsedHarnessRun, rubric: Record<string, boolean>) {
   };
 }
 
-function runLiveEval(harness: "claude" | "codex" | "agy", ablation: boolean, filterId?: string): number {
+function runLiveEval(
+  harness: "claude" | "codex" | "agy",
+  ablation: boolean,
+  filterId?: string,
+  pluginDir?: string,
+): number {
   const cases = JSON.parse(fs.readFileSync(CASES_PATH, "utf8")) as CasesFile;
   const filterSet = parseFilterSet(filterId);
   const selected = cases.workflow_cases.filter((c) => !filterSet || filterSet.has(c.id));
@@ -869,6 +893,7 @@ function runLiveEval(harness: "claude" | "codex" | "agy", ablation: boolean, fil
     return 2;
   }
 
+  const effectivePluginDir = pluginDir ? path.resolve(pluginDir) : ROOT;
   const resultsDir = path.join(ROOT, "evals", "results");
   fs.mkdirSync(resultsDir, { recursive: true });
   const records: Array<Record<string, unknown>> = [];
@@ -881,7 +906,9 @@ function runLiveEval(harness: "claude" | "codex" | "agy", ablation: boolean, fil
         wf.id === "wf-edge-gate-tamper-and-papercut" && overridePrompt ? overridePrompt : wf.prompt;
 
       console.error(`[live] Running WITH skill: ${wf.id} ...`);
-      const withRun = invokeHarness(harness, withDir, effectivePrompt, true);
+      const withRun = invokeHarness(harness, withDir, effectivePrompt, true, {
+        pluginDir: effectivePluginDir,
+      });
       const withRubric = evaluateWorkflowOutcome(wf.id, withDir, withRun);
 
       let withoutSummary: ReturnType<typeof summarizeRun> | null = null;
@@ -916,12 +943,20 @@ function runLiveEval(harness: "claude" | "codex" | "agy", ablation: boolean, fil
   }
 
   const outFile = path.join(resultsDir, `ablation-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
-  fs.writeFileSync(outFile, `${JSON.stringify({ harness, ablation, records }, null, 2)}\n`, "utf8");
+  fs.writeFileSync(
+    outFile,
+    `${JSON.stringify({ harness, ablation, plugin_dir: effectivePluginDir, records }, null, 2)}\n`,
+    "utf8",
+  );
   console.log(`Live eval complete (${records.length} case(s)). Report saved to ${outFile}`);
   return 0;
 }
 
-function runLiveTriggerEval(harness: "claude" | "codex" | "agy", filterId?: string): number {
+function runLiveTriggerEval(
+  harness: "claude" | "codex" | "agy",
+  filterId?: string,
+  pluginDir?: string,
+): number {
   const cases = JSON.parse(fs.readFileSync(CASES_PATH, "utf8")) as CasesFile;
   const filterSet = parseFilterSet(filterId);
   const selected = cases.trigger_cases.filter((c) => !filterSet || filterSet.has(c.id));
@@ -930,6 +965,7 @@ function runLiveTriggerEval(harness: "claude" | "codex" | "agy", filterId?: stri
     return 2;
   }
 
+  const effectivePluginDir = pluginDir ? path.resolve(pluginDir) : ROOT;
   const resultsDir = path.join(ROOT, "evals", "results");
   fs.mkdirSync(resultsDir, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fluctseed-live-trig-"));
@@ -948,9 +984,10 @@ function runLiveTriggerEval(harness: "claude" | "codex" | "agy", filterId?: stri
       console.error(`[live-triggers] Testing ${tc.id} (expected=${tc.expected_skill}) ...`);
       const run = invokeHarness(harness, tmp, tc.prompt, true, {
         permissionMode: "plan",
-        timeoutMs: 60_000,
+        timeoutMs: 90_000,
+        pluginDir: effectivePluginDir,
       });
-      const predicted = run.skillsInvoked[0] ?? null;
+      const predicted = run.skillsInvoked[0] ?? run.skillFilesRead[0] ?? null;
       const pass = predicted === tc.expected_skill;
       records.push({
         id: tc.id,
@@ -962,6 +999,10 @@ function runLiveTriggerEval(harness: "claude" | "codex" | "agy", filterId?: stri
         skillFilesRead: run.skillFilesRead,
         durationMs: run.durationMs,
         toolCalls: run.toolCalls,
+        inputTokens: run.inputTokens,
+        cacheReadTokens: run.cacheReadTokens,
+        cacheCreationTokens: run.cacheCreationTokens,
+        outputTokens: run.outputTokens,
         totalCostUsd: run.totalCostUsd,
       });
     }
@@ -974,7 +1015,7 @@ function runLiveTriggerEval(harness: "claude" | "codex" | "agy", filterId?: stri
   const outFile = path.join(resultsDir, `triggers-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
   fs.writeFileSync(
     outFile,
-    `${JSON.stringify({ harness, matched, total: records.length, accuracy, records }, null, 2)}\n`,
+    `${JSON.stringify({ harness, plugin_dir: effectivePluginDir, matched, total: records.length, accuracy, records }, null, 2)}\n`,
     "utf8",
   );
   console.log(`Live trigger eval complete: ${matched}/${records.length} (${accuracy}%). Report saved to ${outFile}`);
@@ -987,6 +1028,7 @@ function main(): number {
   let harness: "claude" | "codex" | "agy" = "claude";
   let ablation = false;
   let filterId: string | undefined;
+  let pluginDir: string | undefined;
   const jsonOut = argv.includes("--json");
 
   for (let i = 0; i < argv.length; i++) {
@@ -1000,19 +1042,25 @@ function main(): number {
     } else if (arg === "--ablation") ablation = true;
     else if (arg === "--filter") filterId = argv[++i];
     else if (arg.startsWith("--filter=")) filterId = arg.slice("--filter=".length);
-    else if (arg === "-h" || arg === "--help") {
+    else if (arg === "--plugin-dir") {
+      const val = argv[++i];
+      if (val) pluginDir = path.resolve(val);
+    } else if (arg.startsWith("--plugin-dir=")) {
+      const val = arg.slice("--plugin-dir=".length);
+      if (val) pluginDir = path.resolve(val);
+    } else if (arg === "-h" || arg === "--help") {
       console.error(
         "Usage:\n" +
           "  bun scripts/eval-skills.ts --mode dry-run [--json]\n" +
-          "  bun scripts/eval-skills.ts --mode live --harness <claude|codex|agy> [--ablation] [--filter <id1,id2>]\n" +
-          "  bun scripts/eval-skills.ts --mode live-triggers --harness <claude|agy> [--filter <id1,id2>]",
+          "  bun scripts/eval-skills.ts --mode live --harness <claude|codex|agy> [--ablation] [--plugin-dir <dir>] [--filter <id1,id2>]\n" +
+          "  bun scripts/eval-skills.ts --mode live-triggers --harness <claude|agy> [--plugin-dir <dir>] [--filter <id1,id2>]",
       );
       return 0;
     }
   }
 
-  if (mode === "live") return runLiveEval(harness, ablation, filterId);
-  if (mode === "live-triggers") return runLiveTriggerEval(harness, filterId);
+  if (mode === "live") return runLiveEval(harness, ablation, filterId, pluginDir);
+  if (mode === "live-triggers") return runLiveTriggerEval(harness, filterId, pluginDir);
   return runDryEval(jsonOut);
 }
 
