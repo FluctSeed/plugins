@@ -1,0 +1,12 @@
+{
+  "name": "fluctseed-plugin",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "bun scripts/lint-skills.ts",
+    "test": "bun test",
+    "eval:dry": "bun scripts/eval-skills.ts --mode dry-run",
+    "verify": "./scripts/sync-agents.sh --check && bun scripts/lint-skills.ts && bun test && bun scripts/eval-skills.ts --mode dry-run"
+  }
+}

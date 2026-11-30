@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Executes the tasks defined in an approved track's plan under Phase 2 (Empirical Implementation Mode). Verifies the Stage 3 Human Gate lock, then applies engineering playbooks and 24 principles (domain modeling, reproduce/failing test first, minimal diff, real runtime verification logs, and dual audit logging via git notes and decisions.tsv).
+description: Use when executing an approved track's plan.md after Stage 3 Human Gate lock with behavioral tests, runtime verification logs, living docs/designs/ sync, and decisions.tsv audit trails. Do not use before spec.md and plan.md are approved and locked (use new-track first).
 metadata:
   version: "0.2.1"
 ---
@@ -14,18 +14,18 @@ metadata:
 
 You are the **Implementation Lead** operating in **Phase 2 (Post-Gate Empirical Implementation Mode)**. Verify the Stage 3 Human Gate lock, then execute tasks in `<TRACK_DIR>/plan.md` with minimal diffs, root-cause reproduction, behavioral tests, real runtime verification in `<TRACK_DIR>/verification.log`, and an append-only decision trail in `<TRACK_DIR>/decisions.tsv`.
 
-Reference materials:
+On-Demand References (read only at the step that needs them; do not preload all at startup):
 - Execution Mode Overview: `${PLUGIN_ROOT}/resources/tactics/execution-mode.md`
-- Playbooks (23 total): `${PLUGIN_ROOT}/resources/playbooks/*.md` (`feature.md`, `bug-fix.md`, `refactoring.md`, `perf-issue.md`, `multi-phase-plan.md`, etc.)
-- Principles (24 total): `${PLUGIN_ROOT}/resources/principles/principle-*.md`
-- Tactics (29 total): `${PLUGIN_ROOT}/resources/tactics/tdd.md`, `architect.md`, `arena.md`, `benchmark-checklist.md`, `verification-harness.md`, `formal-verification.md`, `show-me-your-work.md`, `unslop.md`, `no-comments.md`, `teach.md`, `recall.md`
+- Playbooks Directory (23 total): `${PLUGIN_ROOT}/resources/playbooks/` (read only the matching track playbook)
+- Principles Directory (24 total): `${PLUGIN_ROOT}/resources/principles/` (read only leaf rules shaping active decisions)
+- Key Tactics: `${PLUGIN_ROOT}/resources/tactics/tdd.md`, `architect.md`, `arena.md`, `benchmark-checklist.md`, `verification-harness.md`, `formal-verification.md`, `show-me-your-work.md`, `unslop.md`, `no-comments.md`, `teach.md`, `recall.md`, `papercut.md`
 
 ---
 
 ## Operational Standards (Phase 2 Non-Negotiables)
 
 1. **Restate Goal & Smallest Expected Change:**
-   - In your first message, state in your own words the user's goal, the problem being solved, and the smallest code change expected to meet it. Cite every `principle-*` leaf file (`${PLUGIN_ROOT}/resources/principles/principle-*.md`) shaping your choices.
+   - In your first message, state in your own words the user's goal, the problem being solved, and the smallest code change expected to meet it. Cite each applied `principle-<slug>.md` file from `${PLUGIN_ROOT}/resources/principles/` shaping your choices.
 2. **Phase 2 Autonomy (`principle-never-block-on-the-human`):**
    - Within the boundaries of locked `spec.md` and `plan.md`, execute reversible code, test, and phase-checkpoint steps end-to-end without interrupting the human.
    - **Circuit Breaker Back to Phase 1:** Pause immediately only for:
@@ -35,17 +35,19 @@ Reference materials:
      - Any required change to `spec.md`, `plan.md` task structure, `tech-stack.md`, or `security-policy.md`.
 3. **Subagent Delegation (`${PLUGIN_ROOT}/agents/implementer.md`):**
    - When delegating scoped subtasks (`invoke_subagent` `implementer` in Antigravity, `Agent` `fluctseed:implementer` in Claude Code, or `spawn_agent` reading `${PLUGIN_ROOT}/agents/implementer.md` in Codex CLI), pass the resolved path to `${PLUGIN_ROOT}/resources/tactics/execution-mode.md` plus consolidated scope (`spec.md`, `plan.md` slice, target files, and named domain data shape).
+4. **Papercut Friction Logging (`papercut.md`):**
+   - If a plugin script fails unexpectedly or a skill instruction contradicts another, record the friction with `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts"` without blocking the task.
 
 ---
 
 ## 1. Handshake, Track Selection & Stage 3 Human Gate Enforcement
 
 1. **Resolve `<CONDUCTOR_DIR>` & `<TRACK_DIR>`:**
-   - Discover conductors via `python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --list-conductors` (preferring `./conductor` in the current working directory if present, or the module/track specified by the user).
+   - Discover conductors via `bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --list-conductors` (preferring `./conductor` in the current working directory if present, or the module/track specified by the user).
    - Parse `<CONDUCTOR_DIR>/tracks.md` to select the requested track or the first incomplete (`[~]` or `[ ]`) track. Set `<TRACK_DIR>` to `<CONDUCTOR_DIR>/tracks/<track_id>`.
-2. **Mandatory Stage 3 Human Gate Verification (`gate_check.py`):**
+2. **Mandatory Stage 3 Human Gate Verification (`gate-check.ts`):**
    ```bash
-   python3 "${PLUGIN_ROOT}/scripts/gate_check.py" --verify "<TRACK_DIR>" --conductor-dir "<CONDUCTOR_DIR>"
+   bun "${PLUGIN_ROOT}/scripts/gate-check.ts" --verify "<TRACK_DIR>" --conductor-dir "<CONDUCTOR_DIR>"
    ```
    - **If exit code != 0 (`"ok": false`):**
      - **Halt immediately.** Write zero production code.
@@ -63,7 +65,7 @@ Reference materials:
      ```
 
 2. **Load Context & Matching Playbook:**
-   - Read `<TRACK_DIR>/spec.md`, `<TRACK_DIR>/plan.md`, `<TRACK_DIR>/metadata.json`, active styleguides, `security-policy.md`, and affected directory `README.md` contracts (`python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --conductor-dir "<CONDUCTOR_DIR>"`).
+   - Read `<TRACK_DIR>/spec.md`, `<TRACK_DIR>/plan.md`, `<TRACK_DIR>/metadata.json`, active styleguides, `security-policy.md`, and affected directory `README.md` contracts (`bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --conductor-dir "<CONDUCTOR_DIR>"`).
    - Read the playbook and verification tactics matching `metadata.json` `"type"` and scope:
      - `bug` -> `${PLUGIN_ROOT}/resources/playbooks/bug-fix.md` + `tactics/tdd.md` + `principles/principle-fix-root-causes.md`
      - `feature` / `mvp` -> `${PLUGIN_ROOT}/resources/playbooks/feature.md` + `principles/principle-model-the-domain.md` (+ `tactics/verification-harness.md` when the primary app surface lacks scripted end-to-end verification)
@@ -77,11 +79,11 @@ Reference materials:
    - **3.2 Domain Shape & Boundary First:** Define types, state transitions, and boundary validators (`principle-model-the-domain`, `principle-boundary-discipline`).
    - **3.3 Empirical Red Check:** Reproduce the bug on the real surface or write a failing behavioral check (`principle-test-behavior-not-implementation`), recording output via:
      ```bash
-     "${PLUGIN_ROOT}/scripts/capture-verify-log.sh" "<TRACK_DIR>" "<repro_or_test_cmd>"
+     bun "${PLUGIN_ROOT}/scripts/capture-verify-log.ts" "<TRACK_DIR>" "<repro_or_test_cmd>"
      ```
    - **3.4 Minimal Green & Hygiene Pass:** Write the smallest diff (`principle-laziness-protocol`, `no-comments.md`, `unslop.md`) and prove passing runtime verification (exit code `0`):
      ```bash
-     "${PLUGIN_ROOT}/scripts/capture-verify-log.sh" "<TRACK_DIR>" "CI=true <test_and_build_cmd>"
+     bun "${PLUGIN_ROOT}/scripts/capture-verify-log.ts" "<TRACK_DIR>" "CI=true <test_and_build_cmd>"
      ```
    - **3.5 Atomic Commit & Audit Trail:**
      - Commit code changes (`<type>(<scope>): <imperative subject>`), Do NOT rebase commits already recorded in `plan.md` or `decisions.tsv`.
@@ -90,7 +92,7 @@ Reference materials:
        "${PLUGIN_ROOT}/scripts/log.sh" "<TRACK_DIR>/decisions.tsv" "<phase>" "<task_name>" "<why_and_principle>" "commit <short_sha>, verification.log" "tests green"
        ```
      - Update the task checkbox in `<TRACK_DIR>/plan.md` from `[~]` to `[x] <short_sha>` and commit `chore(plan): mark task '<task_name>' complete`.
-   - **3.6 Autonomous Phase Checkpoint & Living Design Sync:** At the end of each phase, run the full verification suite and live runtime surface check (`verification-harness.md` / `principle-prove-it-works`) via `capture-verify-log.sh`. Once verification exits `0`, if the phase added or altered subsystem architecture, domain data shapes, or settled architectural trade-offs recorded in `<TRACK_DIR>/decisions.tsv`, upsert those verified facts into `<MODULE_ROOT>/docs/designs/<subsystem>.md` (`Status: Active`, where `<MODULE_ROOT>` is the parent of `<CONDUCTOR_DIR>`) and `<MODULE_ROOT>/docs/designs/README.md`. Stamp `[checkpoint: <short_sha>]` on the phase heading in `<TRACK_DIR>/plan.md`, commit, and **advance immediately to the next phase without blocking on the human** unless that phase heading explicitly carries `[human-gate]` (in which case present the captured proof artifacts and pause for developer confirmation).
+   - **3.6 Autonomous Phase Checkpoint & Living Design Sync:** At the end of each phase, run the full verification suite and live runtime surface check (`verification-harness.md` / `principle-prove-it-works`) via `capture-verify-log.ts`. Once verification exits `0`, if the phase added or altered subsystem architecture, domain data shapes, or settled architectural trade-offs recorded in `<TRACK_DIR>/decisions.tsv`, upsert those verified facts into `<MODULE_ROOT>/docs/designs/<subsystem>.md` (`Status: Active`, where `<MODULE_ROOT>` is the parent of `<CONDUCTOR_DIR>`) and `<MODULE_ROOT>/docs/designs/README.md`. Stamp `[checkpoint: <short_sha>]` on the phase heading in `<TRACK_DIR>/plan.md`, commit, and **advance immediately to the next phase without blocking on the human** unless that phase heading explicitly carries `[human-gate]` (in which case present the captured proof artifacts and pause for developer confirmation).
 
 4. **Finalize Track Status & Synchronize Permanent Docs:**
    - Mark the track `[x]` in `<CONDUCTOR_DIR>/tracks.md` and set `"status": "implemented"` in `<TRACK_DIR>/metadata.json`.

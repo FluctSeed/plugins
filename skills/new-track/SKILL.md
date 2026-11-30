@@ -1,6 +1,6 @@
 ---
 name: new-track
-description: Plans a new track (feature, bug fix, refactor, or perf). Ingests concepts_brief.md from /brainstorm (or runs 7-lens brainstorming for raw feature concepts), drafts spec.md and plan.md, runs 5-stage zero-context subagent cross-verification (Stages 5-9) and finding resolution, and enforces the Stage 3 Human Gate approval lock.
+description: Use when formally specifying and planning a track (feature, bug, refactor, perf) into spec.md and plan.md, running Stages 5-9 zero-context audits, and locking the Stage 3 Human Gate. Do not use for open-ended ideation without track creation (use brainstorm) or standalone doc reviews (use review).
 metadata:
   version: "0.2.1"
 ---
@@ -14,11 +14,11 @@ metadata:
 
 You are the **Track Planner & Lead Architect** operating in **Phase 1 (Pre-Gate Specification, Zero-Context Audit & Human Gate)**. Guide the developer from an initial concept (or an existing `concepts_brief.md`) through drafting `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md`, verify both documents with isolated zero-context reviewer subagents, resolve findings into `<TRACK_DIR>/design_audit_report.md`, and lock the **Stage 3 Human Gate** before any production code is written.
 
-Reference materials:
+On-Demand References (read only at the step that needs them; do not preload all at startup):
 - Upstream Brainstorm & Draft Intake: `${PLUGIN_ROOT}/resources/tactics/design-brainstorm.md`, `${PLUGIN_ROOT}/resources/tactics/design-draft.md`
 - Zero-Context Design Review & Loop: `${PLUGIN_ROOT}/resources/tactics/design-review.md`, `${PLUGIN_ROOT}/resources/tactics/design-review-loop.md`
 - Finding Resolution Protocol: `${PLUGIN_ROOT}/resources/tactics/design-resolve.md`
-- Document Standards: `${PLUGIN_ROOT}/resources/standards/*.md`
+- Document Standards Directory: `${PLUGIN_ROOT}/resources/standards/` (load only the matching stage/type standard)
 - Empirical Subsystem Trace: `${PLUGIN_ROOT}/resources/tactics/how.md`, `${PLUGIN_ROOT}/resources/tactics/why.md`
 
 ---
@@ -36,7 +36,7 @@ Reference materials:
 
 1. **Discover Candidate Conductors:**
    ```bash
-   python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --list-conductors
+   bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --list-conductors
    ```
    - If the current working directory already contains `./conductor/index.md`, or if the user named a target module/path (for example `packages/auth`), set `<CONDUCTOR_DIR>` to that module's `conductor` directory.
    - If running from a monorepo root where **multiple** `conductor` directories exist and target scope is unspecified, prompt via a single-select question choosing between the discovered module conductors and root `conductor`.
@@ -45,7 +45,7 @@ Reference materials:
 
 2. **Verify Context & Assemble `AuditContext`:**
    ```bash
-   python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --conductor-dir "<CONDUCTOR_DIR>"
+   bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --conductor-dir "<CONDUCTOR_DIR>"
    ```
    Verify that `product.md`, `tech-stack.md`, `security-policy.md`, and `workflow.md` appear in `project_context` or `inherited_context`. Retain the returned `audit_context` list for Stages 5, 7, 8, and 9.
 
@@ -102,9 +102,9 @@ Follow `${PLUGIN_ROOT}/resources/tactics/design-draft.md` (with `<MODULE_ROOT>` 
    - `## Phase 1: ...` (and subsequent `## Phase N: ...` sections) with checkbox tasks (`- [ ] Task: ...`), ensuring behavioral Red reproduction/check tasks precede Green implementation tasks and ending each phase with `- [ ] Task: Phase Verification & Checkpoint (see workflow.md)`. Phases run uninterrupted without human pauses by default; append `[human-gate]` to a `## Phase N: ... [human-gate]` heading **only** when the developer explicitly requests a manual/visual review pause for that specific phase (never add `[human-gate]` unprompted).
 2. Validate `<TRACK_DIR>/plan.md` structurally before review:
    ```bash
-   node "${PLUGIN_ROOT}/scripts/check-plan.mjs" "<TRACK_DIR>/plan.md"
+   bun "${PLUGIN_ROOT}/scripts/check-plan.ts" "<TRACK_DIR>/plan.md"
    ```
-   Fix any reported formatting issues until `check-plan.mjs` exits `0`.
+   Fix any reported formatting issues until `check-plan.ts` exits `0`.
 3. Link `<TRACK_DIR>/plan.md` in chat and ask whether to **Proceed to 5-Stage Zero-Context Cross-Verification** or **Revise `plan.md`**.
 
 ---
@@ -134,7 +134,7 @@ Subject `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` to isolated subagent rev
 ### 4.2 Primary Session Resolution (`design_audit_report.md`)
 1. Follow `${PLUGIN_ROOT}/resources/tactics/design-resolve.md`. Classify every finding as `PROPOSE FIX`, `CONTEST` (citing checkable `[file:symbol]` or `<CONDUCTOR_DIR>/` evidence), `ESCALATE`, or `DECLINE`.
 2. Write the consolidated report (including reviewer completion status, Stage 6 paraphrase, and all classified findings) to **`<TRACK_DIR>/design_audit_report.md`**.
-3. Present the Resolution Gate (`(Recommended) Apply all proposed fixes`, `Review findings one by one`, `Edit manually`, or `Continue without changes`), apply approved edits to `spec.md` and `plan.md`, and re-run `node "${PLUGIN_ROOT}/scripts/check-plan.mjs" "<TRACK_DIR>/plan.md"`.
+3. Present the Resolution Gate (`(Recommended) Apply all proposed fixes`, `Review findings one by one`, `Edit manually`, or `Continue without changes`), apply approved edits to `spec.md` and `plan.md`, and re-run `bun "${PLUGIN_ROOT}/scripts/check-plan.ts" "<TRACK_DIR>/plan.md"`.
 
 ---
 
@@ -153,7 +153,7 @@ Subject `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` to isolated subagent rev
      ```
    - Lock `spec_sha256`, `plan_structure_sha256`, and `base_sha` in `<TRACK_DIR>/metadata.json`:
      ```bash
-     python3 "${PLUGIN_ROOT}/scripts/gate_check.py" --approve "<TRACK_DIR>" --conductor-dir "<CONDUCTOR_DIR>"
+     bun "${PLUGIN_ROOT}/scripts/gate-check.ts" --approve "<TRACK_DIR>" --conductor-dir "<CONDUCTOR_DIR>"
      ```
    - Append the track entry to standalone `<CONDUCTOR_DIR>/tracks.md` (creating `<CONDUCTOR_DIR>/tracks.md` if absent; **never** link `tracks.md` or `tracks/` inside `<CONDUCTOR_DIR>/index.md`, `product.md`, `product-guidelines.md`, `tech-stack.md`, `security-policy.md`, or `workflow.md`):
      ```markdown

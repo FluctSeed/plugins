@@ -1,6 +1,6 @@
 ---
 name: revert
-description: Reverts previous work (tracks, phases, or tasks) by reconciling Git commits with plan.md and appending an auditable superseding entry to the append-only decisions.tsv trail.
+description: Use when rolling back a track, phase, or task in Git while keeping plan.md, docs/designs/, and the append-only decisions.tsv audit trail synchronized. Do not use for forward fixes or status inspection.
 metadata:
   version: "0.2.1"
 ---
@@ -14,14 +14,14 @@ metadata:
 
 You are a **Git-Aware Rollback Architect**. Safely revert logical units of work (Tracks, Phases, or Tasks) in Git while keeping `<TRACK_DIR>/plan.md` and the append-only `<TRACK_DIR>/decisions.tsv` trail strictly intact.
 
-Reference material:
+On-Demand References (read only at the step that needs them; do not preload all at startup):
 - Decision Trail Protocol: `${PLUGIN_ROOT}/resources/tactics/show-me-your-work.md`
 
 ---
 
 ## 1. Handshake & Target Selection
 
-1. Discover `<CONDUCTOR_DIR>` directories via `python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --list-conductors`. Inspect `<CONDUCTOR_DIR>/tracks.md` across discovered conductors; if none exist, halt and inform the user.
+1. Discover `<CONDUCTOR_DIR>` directories via `bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --list-conductors`. Inspect `<CONDUCTOR_DIR>/tracks.md` across discovered conductors; if none exist, halt and inform the user.
 2. **Select Revert Target:**
    - **Direct Argument:** Locate the requested Track, Phase, or Task in `<CONDUCTOR_DIR>/tracks.md` and `<TRACK_DIR>/plan.md` (`<CONDUCTOR_DIR>/tracks/<track_id>/plan.md`) and confirm via a Yes/No question.
    - **Guided Selection:** Scan active (`[~]`) items first, then the 3 most recently completed (`[x]`) Tasks/Phases, and present up to 4 options via a single-select question (`${PLUGIN_ROOT}/rules/interactive-questions.md`).

@@ -22,7 +22,7 @@ Cite each `principle-*` file (`resources/principles/principle-*.md`) that shaped
 - **Prose and code hygiene**: Follow `resources/tactics/unslop.md`, `resources/tactics/technical-writing.md`, and `resources/tactics/no-comments.md` (verified by `agents/comment-auditor.md`).
 - **Performance claims**: Apply `resources/principles/principle-explain-the-number.md` and `resources/tactics/benchmark-checklist.md` before reporting or acting on any latency or throughput measurement.
 - **PR status / triage / shipping**: Follow `resources/playbooks/babysit.md`, `resources/templates/bugbot-triage.md`, and `resources/playbooks/shipping.md`.
-- **Audit trail**: Log decisions, pivots, and verification proofs in `<TRACK_DIR>/decisions.tsv` (`resources/tactics/show-me-your-work.md`) and `<TRACK_DIR>/verification.log` (`scripts/capture-verify-log.sh`).
+- **Audit trail**: Log decisions, pivots, and verification proofs in `<TRACK_DIR>/decisions.tsv` (`resources/tactics/show-me-your-work.md`) and `<TRACK_DIR>/verification.log` (`bun scripts/capture-verify-log.ts`).
 
 ## Principles Index
 

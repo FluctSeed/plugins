@@ -1,0 +1,30 @@
+name: Fluctseed Skill CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify bundle integrity
+        run: ./scripts/sync-agents.sh --check
+
+      - name: Run static skill linter
+        run: bun scripts/lint-skills.ts
+
+      - name: Run Bun E2E script tests
+        run: bun test
+
+      - name: Run dry-run trigger and trajectory evals
+        run: bun scripts/eval-skills.ts --mode dry-run

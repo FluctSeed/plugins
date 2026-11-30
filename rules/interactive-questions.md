@@ -14,6 +14,7 @@ These standards govern how lifecycle skills gather human decisions across differ
 - **Structured Decision & Checkpoint Gates (`setup`, `new-track`, `review`, `revert`, and `brainstorm` Readiness/Handoff Gates)**
   - Write any deliverable artifact (`concepts_brief.md`, `spec.md`, `plan.md`, `design_audit_report.md`) to disk **before** asking the gate question, and output concise context with a clickable file link in chat.
   - Ask strictly **one question per turn** using your active harness's native schema below. Never pass another harness's JSON field names to your tool.
+  - **Recommendation Prefix Policy:** Prefix Option 0 with `(Recommended)` on clear procedural workflow defaults (for example proceeding to audit or applying fixes). **Omit** `(Recommended)` prefixes and ranking on architectural trade-off gates (`Author Decides Architecture`) so the developer chooses neutrally.
 
 ## 2. Harness-Native Question Tool Mapping
 

@@ -1,6 +1,6 @@
 ---
-trigger: always_on
-description: Engineering execution, root-cause debugging, behavioral TDD, runtime proof, and audit logging rules during Phase 2 (/implement and /review).
+trigger: model_decision
+description: Empirical execution, root-cause debugging, behavioral TDD, runtime proof, and decision logging rules. Activate during implementation, debugging, refactoring, and code review.
 ---
 
 # Empirical Implementation & Verification Rules
@@ -16,7 +16,7 @@ description: Engineering execution, root-cause debugging, behavioral TDD, runtim
 5. **Laziness Protocol & Subtract Before You Add**
    - Bias toward deletion and the smallest diff that solves the problem. Remove dead weight first, collapse one-caller wrappers (`principle-minimize-reader-load`), and delete obsolete legacy APIs after migrating callers (`principle-migrate-callers-then-delete-legacy-apis`).
 6. **Prove It Works (`principle-prove-it-works`)**
-   - Verify every task against the real artifact rather than a proxy or "it compiles". Record actual test and build outputs in `<TRACK_DIR>/verification.log` via `scripts/capture-verify-log.sh`.
+   - Verify every task against the real artifact rather than a proxy or "it compiles". Record actual test and build outputs in `<TRACK_DIR>/verification.log` via `bun scripts/capture-verify-log.ts`.
 7. **Decision Trail (`show-me-your-work`)**
    - Log every significant engineering decision, pivot, and completed task verification in `<TRACK_DIR>/decisions.tsv` using `scripts/log.sh`. The log is append-only; supersede wrong calls with a new row rather than deleting prior rows.
 8. **Zero Slop & Zero Narrating Comments (`unslop` & `no-comments`)**

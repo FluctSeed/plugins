@@ -1,6 +1,6 @@
 ---
-trigger: always_on
-description: Epistemic integrity, zero-context isolation, artifact-first delivery, and anti-sycophancy rules for specification and design verification.
+trigger: model_decision
+description: Epistemic integrity, zero-context isolation, artifact-first delivery, and anti-sycophancy rules. Activate during brainstorming, specification drafting, design audits, and architectural reviews.
 ---
 
 # Design & Audit Epistemic Discipline Rules

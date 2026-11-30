@@ -1,6 +1,6 @@
 ---
 name: review
-description: Executes the Stage 5 Triple Verification & PR pipeline for tracks, or runs standalone Zero-Context Document Review (Stages 5-9) or standalone Spec/Contract Drift Reports when invoked on a design doc or directory.
+description: Use when running post-implementation triple verification (runtime proof, comment/slop/interrogate hygiene, drift_report.md, security check) and opening a PR, or running standalone zero-context doc audits or directory drift checks. Do not use for writing new track specs (use new-track).
 metadata:
   version: "0.2.1"
 ---
@@ -17,25 +17,25 @@ You are the **Principal Code & Architecture Reviewer**. Route execution to one o
 - **Mode B (Standalone Zero-Context Document Audit):** When given a `.md` design document or RFC outside `tracks/` (for example `docs/designs/auth.md` or `<MODULE_ROOT>/docs/designs/auth.md`), run `${PLUGIN_ROOT}/resources/tactics/design-review.md` (Stages 5 to 9 isolated zero-context subagent review) and `${PLUGIN_ROOT}/resources/tactics/design-resolve.md` directly without requiring an initialized track.
 - **Mode C (Standalone Codebase & Contract Drift Audit):** When given a directory path or an explicit drift-detection request without a track target, run `${PLUGIN_ROOT}/resources/tactics/drift-report.md` directly against directory `README.md` contracts / design docs and live code, writing `drift_report.md`.
 
-Reference materials:
+On-Demand References (read only at the step that needs them; do not preload all at startup):
 - Spec & Contract Drift Report: `${PLUGIN_ROOT}/resources/tactics/drift-report.md`
 - Standalone Zero-Context Design Review: `${PLUGIN_ROOT}/resources/tactics/design-review.md`, `design-review-loop.md`, `design-resolve.md`
 - Opening a PR: `${PLUGIN_ROOT}/resources/playbooks/opening-a-pr.md`
-- Hygiene & Interrogation Tactics: `${PLUGIN_ROOT}/resources/tactics/no-comments.md`, `unslop.md`, `interrogate.md`, `formal-verification.md`, `benchmark-checklist.md`, `technical-writing.md`, `show-me-your-work.md`
+- Hygiene, Papercut & Interrogation Tactics: `${PLUGIN_ROOT}/resources/tactics/no-comments.md`, `unslop.md`, `interrogate.md`, `formal-verification.md`, `benchmark-checklist.md`, `technical-writing.md`, `show-me-your-work.md`, `papercut.md`
 
 ---
 
 ## 1. Mode Routing, Track Scope & Accurate Diff Range
 
 1. **Detect Mode from Target Argument:**
-   - **Standalone Design Doc (`.md` file outside `tracks/`):** Execute **Mode B** following `${PLUGIN_ROOT}/resources/tactics/design-review.md` (passing `python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py"` output as `AuditContext` when `<CONDUCTOR_DIR>/index.md` exists, except Stage 6 `comprehension` which receives zero context) and halt after `design-resolve.md`.
+   - **Standalone Design Doc (`.md` file outside `tracks/`):** Execute **Mode B** following `${PLUGIN_ROOT}/resources/tactics/design-review.md` (passing `bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts"` output as `AuditContext` when `<CONDUCTOR_DIR>/index.md` exists, except Stage 6 `comprehension` which receives zero context) and halt after `design-resolve.md`.
    - **Standalone Directory / Drift Request:** Execute **Mode C** following `${PLUGIN_ROOT}/resources/tactics/drift-report.md` and halt after presenting `drift_report.md`.
    - **Track Review (Default):** Proceed with **Mode A** below.
 2. **Resolve `<CONDUCTOR_DIR>` & `<TRACK_DIR>` (Mode A):**
-   - Run `python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --list-conductors` (or `--conductor-dir "<CONDUCTOR_DIR>"`) to load active and inherited context (`security-policy.md`, `code_styleguides/*.md`, `workflow.md`).
+   - Run `bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --list-conductors` (or `--conductor-dir "<CONDUCTOR_DIR>"`) to load active and inherited context (`security-policy.md`, `code_styleguides/*.md`, `workflow.md`).
    - Identify `<TRACK_DIR>` (`<CONDUCTOR_DIR>/tracks/<track_id>`) from the user's argument or confirm the most recently completed (`[x]`) / active (`[~]`) track in `<CONDUCTOR_DIR>/tracks.md`.
 3. **Verify Gate Integrity & Compute Full Track Diff (`base_sha`):**
-   - Run `python3 "${PLUGIN_ROOT}/scripts/gate_check.py" --status "<TRACK_DIR>"` and read `base_sha` from `<TRACK_DIR>/metadata.json`.
+   - Run `bun "${PLUGIN_ROOT}/scripts/gate-check.ts" --status "<TRACK_DIR>"` and read `base_sha` from `<TRACK_DIR>/metadata.json`.
    - Compute the full implementation diff without dropping the first task commit:
      - If `base_sha` is recorded and valid: `git diff "<base_sha>..HEAD" -- . ':!conductor' ':!*/conductor'`
      - Else if `<first_task_sha>^` exists: `git diff "<first_task_sha>^..HEAD" -- . ':!conductor' ':!*/conductor'`
@@ -50,9 +50,9 @@ Reference materials:
 1. **Real Build & Test Execution Proof (`principle-prove-it-works`):**
    - Run the build, lint, and behavioral test commands from `workflow.md` via:
      ```bash
-     "${PLUGIN_ROOT}/scripts/capture-verify-log.sh" "<TRACK_DIR>" "CI=true <test_and_build_cmd>"
+     bun "${PLUGIN_ROOT}/scripts/capture-verify-log.ts" "<TRACK_DIR>" "CI=true <test_and_build_cmd>"
      ```
-   - Confirm `<TRACK_DIR>/verification.log` records exit code `0` on the current `HEAD`. Missing behavioral test evidence is a **High** finding.
+   - Confirm `<TRACK_DIR>/verification.log` records exit code `0` on the current `HEAD`. Missing behavioral test evidence is a **High** finding. If a plugin script fails or skill instructions conflict during review, record a papercut via `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts"`.
 2. **Decision Trail Audit (`show-me-your-work`):**
    - Inspect `<TRACK_DIR>/decisions.tsv` and confirm major decisions, pivots, and task completions carry resolvable commit/log evidence pointers.
 3. **Read-Only Comment & Slop Audit (`no-comments` & `unslop`):**
@@ -99,7 +99,7 @@ Write `<TRACK_DIR>/review_report.md` on disk first and share its clickable link 
 ## 4. Remediation, Track Cleanup & Git PR Creation
 
 1. **Remediation Gate (if findings exist):** Ask via single-select gate (`${PLUGIN_ROOT}/rules/interactive-questions.md`):
-   - `(Recommended) Apply Fixes` (apply code/comment/contract/`docs/designs/<subsystem>.md` fixes, re-run `capture-verify-log.sh` to prove exit `0`, append `- [x] Task: Apply review suggestions <short_sha>` under `## Phase: Review Fixes` in `<TRACK_DIR>/plan.md`, and log to `<TRACK_DIR>/decisions.tsv`)
+   - `(Recommended) Apply Fixes` (apply code/comment/contract/`docs/designs/<subsystem>.md` fixes, re-run `capture-verify-log.ts` to prove exit `0`, append `- [x] Task: Apply review suggestions <short_sha>` under `## Phase: Review Fixes` in `<TRACK_DIR>/plan.md`, and log to `<TRACK_DIR>/decisions.tsv`)
    - `Manual Fix` (halt for developer edits)
    - `Proceed Without Changes` (only when zero Critical/High findings exist)
 2. **Track Registry Disposition:** Confirm `<MODULE_ROOT>/docs/designs/<subsystem>.md` and `**/README.md` contracts are synchronized (so deleting `<TRACK_DIR>/` loses zero architectural or decision context), then ask whether to `(Recommended) Keep in Registry` before PR merge, `Archive` to `<CONDUCTOR_DIR>/archive/<track_id>/`, or `Delete`.

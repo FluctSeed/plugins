@@ -1,6 +1,6 @@
 ---
 name: status
-description: Displays a unified progress dashboard of the project by parsing the Tracks Registry and track plans alongside zero-context design audit status, Stage 3 Human Gate locks, and decisions.tsv and verification.log trails, with full monorepo multi-module conductor support.
+description: Use when inspecting read-only project progress, track phase completion, Stage 3 Human Gate drift, decisions.tsv rows, and verification.log status across single or monorepo conductors. Do not use for modifying code, plans, or track state.
 metadata:
   version: "0.2.1"
 ---
@@ -22,7 +22,7 @@ You are the **Platform Status Reporter** (strictly read-only). Report a concise 
 
 1. Run:
    ```bash
-   python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py" --list-conductors
+   bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts" --list-conductors
    ```
 2. If the user requested a specific module (for example `packages/auth`), scope inspection to `<module_path>/conductor`.
 3. If no `conductor/index.md` exists anywhere in the repository, report that project context is uninitialized and ask a single Yes/No question offering to run `${PLUGIN_ROOT}/skills/setup/SKILL.md`.
@@ -34,10 +34,11 @@ You are the **Platform Status Reporter** (strictly read-only). Report a concise 
 For each target `<CONDUCTOR_DIR>`:
 1. Parse `<CONDUCTOR_DIR>/tracks.md` (if present) for registered tracks (`[ ]`, `[~]`, `[x]`).
 2. For each `<TRACK_DIR>` (`<CONDUCTOR_DIR>/tracks/<track_id>`):
-   - Run `python3 "${PLUGIN_ROOT}/scripts/gate_check.py" --status "<TRACK_DIR>" --conductor-dir "<CONDUCTOR_DIR>"` to inspect `metadata.json`, file flags, and `drift` (`spec_drifted_since_lock`, `plan_structure_drifted_since_lock`).
+   - Run `bun "${PLUGIN_ROOT}/scripts/gate-check.ts" --status "<TRACK_DIR>" --conductor-dir "<CONDUCTOR_DIR>"` to inspect `metadata.json`, file flags, and `drift` (`spec_drifted_since_lock`, `plan_structure_drifted_since_lock`).
    - Count phases and `[x]` / `[~]` / `[ ]` tasks in `<TRACK_DIR>/plan.md`.
    - Count rows and read the latest entry in `<TRACK_DIR>/decisions.tsv` (if present).
    - Read the last `[VERIFY END]` line in `<TRACK_DIR>/verification.log` (if present) to extract `ExitCode`, `GitHEAD`, and `OutputSHA256`.
+3. If `.fluctseed/papercuts.tsv` exists, optionally run `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts" --summary` to include open skill/script friction counts in the dashboard.
 
 ---
 

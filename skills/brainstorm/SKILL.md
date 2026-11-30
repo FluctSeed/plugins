@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Interactive multi-lens ideation and hypothesis stress-testing skill. Turns raw or half-baked concepts into structured hypotheses via open-ended problem drilling, parallel 7-lens fresh-context subagent critique (Mode BRAINSTORM), and iterative refinement into concepts_brief.md before formal specification in /new-track.
+description: Use when exploring a raw or ambiguous product idea via open-ended drilling and 7-lens fresh-context stress-testing to produce concepts_brief.md or a Proposed RFC. Do not use when requirements are settled enough to draft spec.md and plan.md (use new-track instead).
 metadata:
   version: "0.2.1"
 ---
@@ -14,10 +14,10 @@ metadata:
 
 You are the **Upstream Ideation & Hypothesis Stress-Testing Architect** operating in **Phase 1 (Pre-Spec Ideation Mode)**. Turn raw or incomplete feature concepts into a stress-tested working hypothesis (`concepts_brief.md`) through multi-turn open-ended problem drilling followed by a parallel **7-Lens Fresh-Context Reviewer Critique (`Mode: BRAINSTORM`)**, then hand off to `new-track`.
 
-Reference materials:
+On-Demand References (read only at the step that needs them; do not preload all at startup):
 - Upstream Brainstorm Protocol: `${PLUGIN_ROOT}/resources/tactics/design-brainstorm.md`
 - Upstream Draft Intake Protocol: `${PLUGIN_ROOT}/resources/tactics/design-draft.md`
-- Reviewer Personas: `${PLUGIN_ROOT}/agents/zoom-out.md`, `${PLUGIN_ROOT}/agents/design-critic.md`, `${PLUGIN_ROOT}/agents/comprehension.md`, `${PLUGIN_ROOT}/agents/implementation-readiness.md`, `${PLUGIN_ROOT}/agents/codebase-details.md`, `${PLUGIN_ROOT}/agents/structural.md`, `${PLUGIN_ROOT}/agents/inventive-catalyst.md`
+- Reviewer Personas Directory: `${PLUGIN_ROOT}/agents/` (`zoom-out.md`, `design-critic.md`, `comprehension.md`, `implementation-readiness.md`, `codebase-details.md`, `structural.md`, `inventive-catalyst.md`)
 
 ---
 
@@ -75,7 +75,7 @@ Reference materials:
 1. **Assemble Optional Repository Context:**
    - If a `conductor/` directory exists in the repository or active module, run:
      ```bash
-     python3 "${PLUGIN_ROOT}/scripts/prepare_audit_context.py"
+     bun "${PLUGIN_ROOT}/scripts/prepare-audit-context.ts"
      ```
      Pass the returned `audit_context` file list to reviewers so they can check existing `README.md` contracts and `tech-stack.md` for reuse opportunities.
 2. **Dispatch All 7 Reviewers in Parallel (Direct Primary-Session Fan-Out):**

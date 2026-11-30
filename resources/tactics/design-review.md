@@ -63,8 +63,8 @@ If your harness has no subagent tool, stop and tell the user: a review in the sa
 11. **Interaction Invariants**: All interactive gates (structured question tools
     such as `ask_question`, if your harness has one, or plain chat) MUST contain
     strictly one question (`len(questions) == 1`), be the sole tool call in the
-    turn, and provide clear, action-oriented options without `(Recommended)`
-    prefixes.
+    turn, and follow `rules/interactive-questions.md` (allow `(Recommended)` on
+    procedural workflow defaults; omit ranking on architectural trade-offs).
 
 ## Inputs
 
@@ -136,8 +136,7 @@ If your harness has no subagent tool, stop and tell the user: a review in the sa
     *   `is_multi_select` **MUST** be `false`. Combinatorial multi-select
         checklists are strictly prohibited to protect topological dependencies
         (5 → 6 → 7 → 8 → 9).
-    *   Option 0 **MUST** be the primary default action (without a
-        `(Recommended)` prefix).
+    *   Option 0 **MUST** be the primary default action (following `rules/interactive-questions.md`).
     *   Payload specification:
 
         ```json

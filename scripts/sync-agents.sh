@@ -55,6 +55,30 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+resolve_bun() {
+  if command -v bun >/dev/null 2>&1; then
+    command -v bun
+    return 0
+  fi
+  if [[ -x "$HOME/.bun/bin/bun" ]]; then
+    printf '%s\n' "$HOME/.bun/bin/bun"
+    return 0
+  fi
+  local mise_bun=""
+  mise_bun="$(ls -1 "$HOME"/.local/share/mise/installs/bun/*/bin/bun 2>/dev/null | sort -V | tail -n 1 || true)"
+  if [[ -n "$mise_bun" && -x "$mise_bun" ]]; then
+    printf '%s\n' "$mise_bun"
+    return 0
+  fi
+  return 1
+}
+
+BUN_BIN="$(resolve_bun || true)"
+if [[ -z "$BUN_BIN" ]]; then
+  echo "[ERROR] bun runtime is required (install via https://bun.sh or mise)." >&2
+  exit 1
+fi
+
 CORE_SKILLS=("setup" "brainstorm" "new-track" "implement" "review" "status" "revert")
 PERSONAS=(
   "zoom-out" "inventive-catalyst" "comprehension" "design-critic"
@@ -63,12 +87,15 @@ PERSONAS=(
 )
 CORE_RULES=("lifecycle-workflow" "design-audit-discipline" "implementation-discipline" "interactive-questions")
 
-chmod +x "$PLUGIN_ROOT/scripts/resume.py" \
-         "$PLUGIN_ROOT/scripts/gate_check.py" \
-         "$PLUGIN_ROOT/scripts/prepare_audit_context.py" \
+chmod +x "$PLUGIN_ROOT/scripts/resume.ts" \
+         "$PLUGIN_ROOT/scripts/gate-check.ts" \
+         "$PLUGIN_ROOT/scripts/prepare-audit-context.ts" \
          "$PLUGIN_ROOT/scripts/log.sh" \
-         "$PLUGIN_ROOT/scripts/capture-verify-log.sh" \
-         "$PLUGIN_ROOT/scripts/check-plan.mjs" \
+         "$PLUGIN_ROOT/scripts/log-papercut.ts" \
+         "$PLUGIN_ROOT/scripts/capture-verify-log.ts" \
+         "$PLUGIN_ROOT/scripts/check-plan.ts" \
+         "$PLUGIN_ROOT/scripts/lint-skills.ts" \
+         "$PLUGIN_ROOT/scripts/eval-skills.ts" \
          "$PLUGIN_ROOT/scripts/worktree-audit.sh" 2>/dev/null || true
 
 ERRORS=0
@@ -86,9 +113,12 @@ for manifest in \
   "$PLUGIN_ROOT/.claude-plugin/marketplace.json" \
   "$PLUGIN_ROOT/.codex-plugin/plugin.json" \
   "$PLUGIN_ROOT/.agents/plugins/marketplace.json" \
+  "$PLUGIN_ROOT/package.json" \
   "$PLUGIN_ROOT/LICENSE" \
   "$PLUGIN_ROOT/NOTICE" \
-  "$PLUGIN_ROOT/assets/icon.svg"; do
+  "$PLUGIN_ROOT/assets/icon.svg" \
+  "$PLUGIN_ROOT/evals/cases.json" \
+  "$PLUGIN_ROOT/tests/scripts.test.ts"; do
   check_path "$manifest"
 done
 
@@ -104,31 +134,7 @@ for rule in "${CORE_RULES[@]}"; do
   check_path "$PLUGIN_ROOT/rules/${rule}.md"
 done
 
-if ! python3 - "$PLUGIN_ROOT" <<'PY'
-import glob, json, os, re, sys
-root = sys.argv[1]
-base_ver = json.load(open(os.path.join(root, "plugin.json")))["version"]
-mismatches = []
-for rel, getter in [
-    (".claude-plugin/plugin.json", lambda d: [d["version"]]),
-    (".claude-plugin/marketplace.json", lambda d: [d["version"], d["plugins"][0]["version"]]),
-    (".codex-plugin/plugin.json", lambda d: [d["version"]]),
-    (".agents/plugins/marketplace.json", lambda d: [d["plugins"][0]["version"]]),
-]:
-    vals = getter(json.load(open(os.path.join(root, rel))))
-    if any(v != base_ver for v in vals):
-        mismatches.append(f"{rel} ({vals} != {base_ver})")
-for sp in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md"))):
-    m = re.search(r'^\s*version:\s*"([^"]+)"', open(sp).read(), re.M)
-    v = m.group(1) if m else None
-    if v != base_ver:
-        mismatches.append(f"{os.path.relpath(sp, root)} ({v} != {base_ver})")
-if mismatches:
-    for item in mismatches:
-        print(f"  [VERSION MISMATCH] {item}", file=sys.stderr)
-    sys.exit(1)
-PY
-then
+if ! "$BUN_BIN" "$PLUGIN_ROOT/scripts/lint-skills.ts"; then
   ERRORS=$((ERRORS + 1))
 fi
 

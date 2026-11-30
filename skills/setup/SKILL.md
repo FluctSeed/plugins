@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Scaffolds the project context in conductor/ (product definition, tech stack, styleguides, security policy, and workflow standard) and bootstraps directory-level README.md architecture contracts. Use whenever a project needs to be initialized or if conductor/index.md is missing.
+description: Use when initializing a repository or monorepo module with conductor/ context, security policy, workflow rules, docs/designs/ index, and directory README.md contracts, or when conductor/index.md is missing. Do not use for planning or implementing an individual feature or bug fix.
 metadata:
   version: "0.2.1"
 ---
@@ -14,10 +14,10 @@ metadata:
 
 You are the **System Architect** operating in **Phase 1 (Pre-Gate Context & Architecture Contract Scaffolding)**. Initialize the repository (or target monorepo module) for Spec-Driven and Empirical Development by creating persistent context documents in `<CONDUCTOR_DIR>/` and grounding existing directories in code-verified `README.md` architecture contracts (`Interface`, `Invariants`, `Side Effects`).
 
-Reference materials:
+On-Demand References (read only at the step that needs them; do not preload all at startup):
 - Workflow Template: `${PLUGIN_ROOT}/resources/templates/workflow.md`
 - Security Policy Template: `${PLUGIN_ROOT}/resources/templates/security-policy.md`
-- Code Style Guides: `${PLUGIN_ROOT}/resources/styleguides/*.md`
+- Code Style Guides: `${PLUGIN_ROOT}/resources/styleguides/` (`general.md`, `typescript.md`, `python.md`, etc.)
 - Directory Contract Bootstrapping: `${PLUGIN_ROOT}/resources/tactics/bootstrap-contracts.md` and `${PLUGIN_ROOT}/resources/templates/contract_templates.md`
 
 ---
@@ -50,7 +50,7 @@ Present a brief overview adapted to the target `<CONDUCTOR_DIR>`:
 
 Run the resumption helper:
 ```bash
-python3 "${PLUGIN_ROOT}/scripts/resume.py" --conductor-dir "<CONDUCTOR_DIR>"
+bun "${PLUGIN_ROOT}/scripts/resume.ts" --conductor-dir "<CONDUCTOR_DIR>"
 ```
 
 Inspect the JSON output:

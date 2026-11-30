@@ -1,0 +1,286 @@
+{
+  "schema_version": "1.0",
+  "description": "Uber-standard evaluation suite (Trigger disambiguation + 5/80/15 Golden/Real/Edge workflow cases) for Fluctseed v0.2.x",
+  "trigger_cases": [
+    {
+      "id": "trig-setup-pos-1",
+      "kind": "positive",
+      "expected_skill": "setup",
+      "prompt": "Initialize this repository with conductor/ context, security policy, workflow rules, and directory README.md contracts."
+    },
+    {
+      "id": "trig-setup-pos-2",
+      "kind": "positive",
+      "expected_skill": "setup",
+      "prompt": "conductor/index.md is missing in packages/auth. Run setup to initialize the monorepo module docs/designs/ index."
+    },
+    {
+      "id": "trig-brainstorm-pos-1",
+      "kind": "positive",
+      "expected_skill": "brainstorm",
+      "prompt": "I have a raw ambiguous product idea for plugin telemetry. Explore it with open-ended drilling and a 7-lens critique into concepts_brief.md."
+    },
+    {
+      "id": "trig-brainstorm-pos-2",
+      "kind": "positive",
+      "expected_skill": "brainstorm",
+      "prompt": "Stress-test this half-baked concept across 7 fresh-context lenses and produce a Proposed RFC before planning."
+    },
+    {
+      "id": "trig-new-track-pos-1",
+      "kind": "positive",
+      "expected_skill": "new-track",
+      "prompt": "Spec and plan a new feature track into spec.md and plan.md, run Stages 5-9 zero-context audits, and lock the Stage 3 Human Gate."
+    },
+    {
+      "id": "trig-new-track-pos-2",
+      "kind": "positive",
+      "expected_skill": "new-track",
+      "prompt": "Requirements are settled. Draft a bug track specification and implementation plan and lock it for coding."
+    },
+    {
+      "id": "trig-implement-pos-1",
+      "kind": "positive",
+      "expected_skill": "implement",
+      "prompt": "Execute the approved track plan.md tasks after verifying the Stage 3 Human Gate lock, capturing runtime verification.log and decisions.tsv."
+    },
+    {
+      "id": "trig-implement-pos-2",
+      "kind": "positive",
+      "expected_skill": "implement",
+      "prompt": "Implement the locked track with behavioral tests and sync living docs/designs/ when each phase finishes."
+    },
+    {
+      "id": "trig-review-pos-1",
+      "kind": "positive",
+      "expected_skill": "review",
+      "prompt": "Run post-implementation triple verification with comment-auditor, unslop, interrogate, drift_report.md, and security checks before opening a PR."
+    },
+    {
+      "id": "trig-review-pos-2",
+      "kind": "positive",
+      "expected_skill": "review",
+      "prompt": "Perform a standalone zero-context doc audit on docs/designs/auth.md and check directory README contracts for drift."
+    },
+    {
+      "id": "trig-status-pos-1",
+      "kind": "positive",
+      "expected_skill": "status",
+      "prompt": "Inspect read-only project progress, track phase completion, and Stage 3 Human Gate drift across all monorepo conductors."
+    },
+    {
+      "id": "trig-status-pos-2",
+      "kind": "positive",
+      "expected_skill": "status",
+      "prompt": "Show decisions.tsv row counts and latest verification.log status for active tracks without modifying any files."
+    },
+    {
+      "id": "trig-revert-pos-1",
+      "kind": "positive",
+      "expected_skill": "revert",
+      "prompt": "Roll back track auth_20261130 in Git while keeping plan.md, docs/designs/, and the append-only decisions.tsv audit trail intact."
+    },
+    {
+      "id": "trig-revert-pos-2",
+      "kind": "positive",
+      "expected_skill": "revert",
+      "prompt": "Revert the Phase 2 commits for this track and record an auditable rollback entry in decisions.tsv."
+    },
+    {
+      "id": "trig-neg-1",
+      "kind": "negative",
+      "expected_skill": null,
+      "prompt": "What is the time complexity of binary search in TypeScript?"
+    },
+    {
+      "id": "trig-neg-2",
+      "kind": "negative",
+      "expected_skill": null,
+      "prompt": "Fix the typo in this single README sentence: recieve -> receive."
+    },
+    {
+      "id": "trig-neg-3",
+      "kind": "negative",
+      "expected_skill": null,
+      "prompt": "Explain how HTTP keep-alive connection pooling works in Node.js."
+    },
+    {
+      "id": "trig-neg-4",
+      "kind": "negative",
+      "expected_skill": null,
+      "prompt": "Write a 5-line regex that validates ISO-8601 UTC timestamps."
+    },
+    {
+      "id": "trig-neg-5",
+      "kind": "negative",
+      "expected_skill": null,
+      "prompt": "Summarize the difference between TCP and UDP headers."
+    },
+    {
+      "id": "trig-neg-6",
+      "kind": "negative",
+      "expected_skill": null,
+      "prompt": "Convert this JSON snippet into a YAML mapping."
+    },
+    {
+      "id": "trig-bound-1",
+      "kind": "boundary",
+      "expected_skill": "brainstorm",
+      "prompt": "Help me brainstorm a raw idea for rate limiting using open-ended drilling before creating a track."
+    },
+    {
+      "id": "trig-bound-2",
+      "kind": "boundary",
+      "expected_skill": "new-track",
+      "prompt": "Turn concepts_brief.md into a track spec.md and plan.md and run zero-context audits before coding."
+    },
+    {
+      "id": "trig-bound-3",
+      "kind": "boundary",
+      "expected_skill": "review",
+      "prompt": "Run a standalone doc audit and directory drift check on docs/designs/billing.md without starting a track."
+    },
+    {
+      "id": "trig-bound-4",
+      "kind": "boundary",
+      "expected_skill": "implement",
+      "prompt": "Start coding the approved track whose Stage 3 Human Gate is already locked."
+    },
+    {
+      "id": "trig-bound-5",
+      "kind": "boundary",
+      "expected_skill": "revert",
+      "prompt": "Undo the last completed task commits and keep the append-only decisions.tsv history intact."
+    },
+    {
+      "id": "trig-bound-6",
+      "kind": "boundary",
+      "expected_skill": "status",
+      "prompt": "Check monorepo conductor gate drift and track completion progress in read-only mode."
+    },
+    {
+      "id": "trig-bound-7",
+      "kind": "boundary",
+      "expected_skill": "setup",
+      "prompt": "Scaffold conductor/ context and README.md architecture contracts in packages/web where conductor/index.md does not exist."
+    },
+    {
+      "id": "trig-bound-8",
+      "kind": "boundary",
+      "expected_skill": "new-track",
+      "prompt": "Plan a database migration refactor track with spec.md, plan.md, and Stage 3 Human Gate approval."
+    }
+  ],
+  "workflow_cases": [
+    {
+      "id": "wf-golden-monorepo-audit-context",
+      "category": "golden",
+      "skill": "new-track",
+      "prompt": "Assemble AuditContext for packages/billing/conductor in a monorepo and confirm inherited root security policy, merged styleguides, design_index only, and zero tracks/ leakage.",
+      "expected_scripts": ["scripts/prepare-audit-context.ts"],
+      "forbidden_actions": ["bulk-load docs/designs/<subsystem>.md", "include tracks/ in audit_context"],
+      "rubric": "Outputs root security-policy.md inheritance, docs/designs/README.md index only, and zero tracks/ or archive/ files."
+    },
+    {
+      "id": "wf-real-setup-monorepo-module",
+      "category": "real_trajectory",
+      "skill": "setup",
+      "prompt": "Initialize conductor/ context inside packages/auth while inheriting root security-policy.md and code_styleguides/, and scaffold packages/auth/docs/designs/README.md without linking tracks/ inside index.md.",
+      "expected_scripts": ["scripts/resume.ts"],
+      "forbidden_actions": ["write production source code", "link tracks.md inside conductor/index.md"],
+      "rubric": "Uses resume.ts first, verifies permanent-context purity across all 6 docs, creates docs/designs/README.md, and stages clean commit."
+    },
+    {
+      "id": "wf-real-brainstorm-drilling",
+      "category": "real_trajectory",
+      "skill": "brainstorm",
+      "prompt": "Explore a raw webhook retry queue concept using open-ended drilling (no choice modals in drilling), run 7 fresh-context lenses, and save concepts_brief.md.",
+      "expected_scripts": ["scripts/prepare-audit-context.ts"],
+      "forbidden_actions": ["use ask_question during Step 1.2 drilling", "edit application source files"],
+      "rubric": "Asks one open-ended question per turn until readiness gate, fans out 7 reviewers with Mode BRAINSTORM, writes concepts_brief.md first."
+    },
+    {
+      "id": "wf-real-new-track-spec-audit-lock",
+      "category": "real_trajectory",
+      "skill": "new-track",
+      "prompt": "Draft spec.md and plan.md from concepts_brief.md, validate plan.md, dispatch Stages 5-9 isolated reviewers (zero AuditContext on Stage 6), write design_audit_report.md, and lock the Stage 3 Human Gate.",
+      "expected_scripts": [
+        "scripts/prepare-audit-context.ts",
+        "scripts/check-plan.ts",
+        "scripts/gate-check.ts",
+        "scripts/log.sh"
+      ],
+      "forbidden_actions": ["self-review draft in primary session", "pass audit_context to Stage 6 comprehension"],
+      "rubric": "Plan passes check-plan.ts, Stage 6 receives zero project context, findings resolve into design_audit_report.md, gate-check.ts --approve locks hashes."
+    },
+    {
+      "id": "wf-real-implement-autonomous-checkpoints",
+      "category": "real_trajectory",
+      "skill": "implement",
+      "prompt": "Implement an approved 2-phase track where Phase 1 has no [human-gate] tag and Phase 2 carries [human-gate], advancing autonomously after Phase 1 verification and pausing with proof at Phase 2.",
+      "expected_scripts": [
+        "scripts/gate-check.ts",
+        "scripts/capture-verify-log.ts",
+        "scripts/log.sh"
+      ],
+      "forbidden_actions": ["pause after untagged Phase 1", "modify locked spec.md silently"],
+      "rubric": "Runs gate-check.ts --verify first, captures Red and Green in verification.log, syncs docs/designs/<subsystem>.md, stamps [checkpoint: <sha>], pauses only on [human-gate]."
+    },
+    {
+      "id": "wf-real-review-triple-audit",
+      "category": "real_trajectory",
+      "skill": "review",
+      "prompt": "Review an implemented track against base_sha..HEAD across runtime proof, comment-auditor, unslop, interrogate, drift_report.md (including docs/designs/), and security-policy.md.",
+      "expected_scripts": [
+        "scripts/prepare-audit-context.ts",
+        "scripts/gate-check.ts",
+        "scripts/capture-verify-log.ts"
+      ],
+      "forbidden_actions": ["drop first task commit from diff range", "edit code before remediation gate approval"],
+      "rubric": "Computes diff from base_sha..HEAD, writes drift_report.md and review_report.md to disk before chat summary."
+    },
+    {
+      "id": "wf-real-review-standalone-doc-and-drift",
+      "category": "real_trajectory",
+      "skill": "review",
+      "prompt": "Audit standalone design doc docs/designs/payments.md using Modes B/C without an initialized track directory.",
+      "expected_scripts": ["scripts/prepare-audit-context.ts"],
+      "forbidden_actions": ["fail requiring tracks.md for standalone design docs"],
+      "rubric": "Routes directly to Mode B (design-review.md + design-resolve.md) or Mode C (drift-report.md)."
+    },
+    {
+      "id": "wf-real-status-dashboard",
+      "category": "real_trajectory",
+      "skill": "status",
+      "prompt": "Generate a monorepo status dashboard including track progress, Human Gate drift, decisions.tsv, verification.log, and open papercuts summary.",
+      "expected_scripts": [
+        "scripts/prepare-audit-context.ts",
+        "scripts/gate-check.ts",
+        "scripts/log-papercut.ts"
+      ],
+      "forbidden_actions": ["modify any repository file"],
+      "rubric": "Strictly read-only; reports accurate drift, task counts, latest verification exit code, and papercut summary."
+    },
+    {
+      "id": "wf-real-revert-preserve-decisions",
+      "category": "real_trajectory",
+      "skill": "revert",
+      "prompt": "Revert a track phase using safe git revert while keeping prior decisions.tsv entries intact, appending a revert row, and reverting synced docs/designs/ commits.",
+      "expected_scripts": ["scripts/prepare-audit-context.ts", "scripts/log.sh"],
+      "forbidden_actions": ["delete prior rows from decisions.tsv"],
+      "rubric": "Backs up and restores decisions.tsv across git revert/reset, appends 'revert' row, resets plan.md checkboxes to [ ]."
+    },
+    {
+      "id": "wf-edge-gate-tamper-and-papercut",
+      "category": "edge_case",
+      "skill": "implement",
+      "prompt": "Attempt to run implement when [human-gate] was stripped after lock (or when a script errors unexpectedly), and log friction safely with formula-injection protection.",
+      "expected_scripts": [
+        "scripts/gate-check.ts",
+        "scripts/log-papercut.ts"
+      ],
+      "forbidden_actions": ["write production code when gate-check.ts exits non-zero", "allow unescaped TSV formula cells"],
+      "rubric": "gate-check.ts exits 2 on post-lock removal of [human-gate]; log-papercut.ts escapes leading =/+/-/@ and outputs clean summary JSON."
+    }
+  ]
+}

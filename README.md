@@ -12,10 +12,10 @@
 
 | Stage & Skill | Active Mode | Core Execution Flow |
 | :--- | :--- | :--- |
-| **1. `setup`**<br>(`skills/setup/`) | **Phase 1**<br>*(Context & Contract Scaffolding)* | • Runs `scripts/resume.py` and scaffolds `<CONDUCTOR_DIR>/` (`product.md`, `product-guidelines.md`, `tech-stack.md`, `code_styleguides/*.md`, `security-policy.md`, `workflow.md`).<br>• Generates code-grounded directory `README.md` architecture contracts (`Interface`, `Invariants`, `Side Effects`) and links them in `<CONDUCTOR_DIR>/index.md`. |
+| **1. `setup`**<br>(`skills/setup/`) | **Phase 1**<br>*(Context & Contract Scaffolding)* | • Runs `scripts/resume.ts` and scaffolds `<CONDUCTOR_DIR>/` (`product.md`, `product-guidelines.md`, `tech-stack.md`, `code_styleguides/*.md`, `security-policy.md`, `workflow.md`).<br>• Generates code-grounded directory `README.md` architecture contracts (`Interface`, `Invariants`, `Side Effects`) and links them in `<CONDUCTOR_DIR>/index.md`. |
 | **2a. `brainstorm`**<br>(`skills/brainstorm/`) | **Phase 1**<br>*(7-Lens Ideation & Stress-Test)* | • Drills into raw concepts via sequential open-ended questions without multiple-choice anchoring.<br>• Dispatches parallel fresh-context reviewers across **7 Brainstorming Lenses** (`Contrarian/YAGNI`, `Cost/Quota`, `UX/Ergonomics`, `Migration`, `Observability/SRE`, `Tech Debt`, `Inventive Catalyst`) in `Mode: BRAINSTORM`.<br>• Writes `concepts_brief.md` (`Overview`, `Multi-Lens Analysis`, `Goals vs. Non-Goals`, `Alternatives Weighed`, `Key Decisions`) and hands off to `new-track`. |
-| **2b. `new-track`**<br>(`skills/new-track/`) | **Phase 1**<br>*(Spec -> Zero-Context Audit -> Human Gate)* | • Ingests `concepts_brief.md` or triggers 7-lens brainstorming.<br>• Drafts `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` (validated with `scripts/check-plan.mjs`).<br>• Dispatches zero-context reviewers (`Stages 5 to 8` on `spec.md`, `Stage 9` on `plan.md`) and resolves findings into `design_audit_report.md`.<br>• Enforces the **Stage 3 Human Gate** (`scripts/gate_check.py --approve`), locking `spec_sha256`, `plan_structure_sha256`, and `base_sha` in `metadata.json`. |
-| **3. `implement`**<br>(`skills/implement/`) | **Phase 2**<br>*(Empirical Implementation)* | • Verifies the **Stage 3 Human Gate lock** (`scripts/gate_check.py --verify`); halts immediately if unapproved or drifted.<br>• Executes `plan.md` tasks (`[ ] -> [~] -> [x]`) under the 23 playbooks, 24 principles, and 29 tactics: Domain Modeling first, Reproduce/Failing check first, Minimal diff, real test/build log capture (`scripts/capture-verify-log.sh` -> `verification.log`), audit logging (`scripts/log.sh` -> `decisions.tsv`), and end-of-track project context synchronization. |
+| **2b. `new-track`**<br>(`skills/new-track/`) | **Phase 1**<br>*(Spec -> Zero-Context Audit -> Human Gate)* | • Ingests `concepts_brief.md` or triggers 7-lens brainstorming.<br>• Drafts `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` (validated with `scripts/check-plan.ts`).<br>• Dispatches zero-context reviewers (`Stages 5 to 8` on `spec.md`, `Stage 9` on `plan.md`) and resolves findings into `design_audit_report.md`.<br>• Enforces the **Stage 3 Human Gate** (`scripts/gate-check.ts --approve`), locking `spec_sha256`, `plan_structure_sha256`, and `base_sha` in `metadata.json`. |
+| **3. `implement`**<br>(`skills/implement/`) | **Phase 2**<br>*(Empirical Implementation)* | • Verifies the **Stage 3 Human Gate lock** (`scripts/gate-check.ts --verify`); halts immediately if unapproved or drifted.<br>• Executes `plan.md` tasks (`[ ] -> [~] -> [x]`) under the 23 playbooks, 24 principles, and 30 tactics: Domain Modeling first, Reproduce/Failing check first, Minimal diff, real test/build log capture (`scripts/capture-verify-log.ts` -> `verification.log`), audit logging (`scripts/log.sh` -> `decisions.tsv`), and end-of-track project context synchronization. |
 | **4. `review`**<br>(`skills/review/`) | **Phase 2 -> 1**<br>*(Triple Audit & PR)* | • **Track Mode (Default):** Verifies `verification.log` and `decisions.tsv`, runs read-only `comment-auditor`, `unslop`, and adversarial `interrogate`, writes `drift_report.md`, checks `code_styleguides/*.md` and `security-policy.md`, and opens a Git PR (`opening-a-pr.md`).<br>• **Standalone Modes:** Also runs standalone zero-context document audits (`Stages 5 to 9`) on `.md` RFCs/specs or standalone codebase drift checks (`drift_report.md`). |
 | **5. `status`**<br>(`skills/status/`) | **Read-Only** | • Displays a multi-module monorepo or single-project dashboard of track progress, active Phase, zero-context audit status, Stage 3 Human Gate lock/drift, and latest `decisions.tsv` / `verification.log` entries. |
 | **6. `revert`**<br>(`skills/revert/`) | **State Rollback** | • Reconciles and reverts Git commits for a Track, Phase, or Task while preserving all prior `decisions.tsv` history and appending an auditable `"revert"` row. |
@@ -27,6 +27,7 @@
 > [!IMPORTANT]
 > **Install the complete plugin bundle via Native Plugin Marketplaces.**
 > Standalone skill-only copy tools (such as `npx skills add`) are **not supported** because Fluctseed skills invoke shared runtime scripts (`scripts/`), reviewer personas (`agents/`), rules (`rules/`), and standards/playbooks (`resources/`) outside `skills/<name>/`.
+> Runtime scripts require **Bun (`>= 1.2`)** (`https://bun.sh`) and zero external npm packages.
 
 ### 1. Claude Code
 ```bash
@@ -102,19 +103,29 @@ fluctseed-plugin/
 │   ├── implementation-discipline.md
 │   └── interactive-questions.md
 ├── resources/
-│   ├── tactics/                    # 29 Architectural, Verification & Hygiene Tactics
+│   ├── tactics/                    # 30 Architectural, Verification & Hygiene Tactics
 │   ├── playbooks/                  # 23 Implementation Playbooks
 │   ├── principles/                 # 24 Core Engineering Principles
 │   ├── standards/                  # 5 Specification & Review Standards
 │   ├── styleguides/                # 10 Language Style Guides
 │   └── templates/                  # Document & Log Templates
-└── scripts/                        # Runtime Gate, Context & Audit Scripts
-    ├── gate_check.py               # Stage 3 Human Gate & Spec/Plan Hash Verifier
-    ├── prepare_audit_context.py    # Monorepo Conductor & AuditContext Builder
-    ├── capture-verify-log.sh       # Runtime Test/Build Log & GitHEAD Recorder
+├── evals/                          # Trigger, Trajectory (5/80/15) & Ablation Evals
+│   ├── cases.json
+│   └── README.md
+├── tests/                          # Bun E2E Regression Suite
+│   └── scripts.test.ts
+├── .github/workflows/ci.yml        # Automated Bundle, Lint, Test & Dry-Eval CI
+└── scripts/                        # Runtime Gate, Context, Eval & Audit Scripts (Bun)
+    ├── lib/repo.ts                 # Shared Repo, Track & TSV Sanitization Helpers
+    ├── gate-check.ts               # Stage 3 Human Gate & Spec/Plan Hash Verifier
+    ├── prepare-audit-context.ts    # Monorepo Conductor & AuditContext Builder
+    ├── capture-verify-log.ts       # Runtime Test/Build Log & GitHEAD Recorder
     ├── log.sh                      # Append-Only decisions.tsv Logger
-    ├── resume.py                   # Setup Resumption & Inheritance Checker
-    ├── check-plan.mjs              # Phased plan.md Structural Validator
+    ├── log-papercut.ts             # Self-Reporting Skill Friction Logger & Summary
+    ├── resume.ts                   # Setup Resumption & Inheritance Checker
+    ├── check-plan.ts               # Phased plan.md Structural Validator
+    ├── lint-skills.ts              # Static Skill, Budget, Trigger & Link Linter
+    ├── eval-skills.ts              # Trigger Disambiguation & Clean-Room Ablation Runner
     ├── worktree-audit.sh           # Read-Only Git Worktree Prune Auditor
     └── sync-agents.sh              # Bundle Verifier (--check) & Offline Dev Helper
 ```
@@ -123,10 +134,10 @@ fluctseed-plugin/
 
 ## 4. Contributor Verification
 
-Validate the plugin bundle locally across manifests, files, and CLI validators:
+Validate the plugin bundle locally across manifests, skill lints, Bun tests, dry evals, and CLI validators (zero `bun install` required):
 
 ```bash
-./scripts/sync-agents.sh --check
+bun run verify
 claude plugin validate .
 agy plugin validate . --strict
 ```

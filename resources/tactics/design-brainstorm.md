@@ -81,8 +81,8 @@ If your harness has no subagent tool, stop and tell the user: a review in the sa
 13. **Interaction Invariants**: All interactive gates (structured question tools
     such as `ask_question`, if your harness has one, or plain chat) MUST contain
     strictly one question (`len(questions) == 1`), be the sole tool call in the
-    turn, and provide clear, action-oriented options without `(Recommended)`
-    prefixes.
+    turn, and follow `rules/interactive-questions.md` (allow `(Recommended)` on
+    procedural workflow defaults; omit ranking on architectural trade-offs).
 
 ## The fresh-context reviewer Brainstorming Lenses
 
