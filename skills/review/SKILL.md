@@ -52,9 +52,10 @@ On-Demand References (read only at the step that needs them; do not preload all 
      ```bash
      bun "${PLUGIN_ROOT}/scripts/capture-verify-log.ts" "<TRACK_DIR>" "CI=true <test_and_build_cmd>"
      ```
-   - Confirm `<TRACK_DIR>/verification.log` records exit code `0` on the current `HEAD`. Missing behavioral test evidence is a **High** finding. If a plugin script fails or skill instructions conflict during review, record a papercut via `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts"`.
+   - Confirm `<TRACK_DIR>/verification.log` records exit code `0` on the current `HEAD`. Missing behavioral test evidence is a **High** finding. If workflow friction occurred during review, log track-scoped friction to `<TRACK_DIR>/decisions.tsv` (`phase="papercut"`) or cross-session plugin/script friction via `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts"` (`papercut.md`, user-local state).
 2. **Decision Trail Audit (`show-me-your-work`):**
-   - Inspect `<TRACK_DIR>/decisions.tsv` and confirm major decisions, pivots, and task completions carry resolvable commit/log evidence pointers.
+   - Audit `<TRACK_DIR>/decisions.tsv` against real Git commits (`base_sha..HEAD`) and the active workspace transcript (`resources/tactics/show-me-your-work.md`), confirming every major decision, pivot, and completed verification carries resolvable evidence. Never delete rows; append superseding rows if inaccuracies are found.
+   - Dispatch a fresh read-only reviewer subagent (prefer a different model family when configured/available) to scan `<TRACK_DIR>/decisions.tsv`, diff, and transcript for weak evidence, skipped verification, or risky hindsight choices, returning the `## Attention` findings (`reviewed by <model>` or `No flags`).
 3. **Read-Only Comment & Slop Audit (`no-comments` & `unslop`):**
    - Dispatch read-only `comment-auditor` (`invoke_subagent` `comment-auditor` in Antigravity, `Agent` `fluctseed:comment-auditor` in Claude Code, or `spawn_agent` reading `${PLUGIN_ROOT}/agents/comment-auditor.md` in Codex CLI) against the diff, and check `${PLUGIN_ROOT}/resources/tactics/unslop.md`. Do **not** edit code until Section 4.1 user approval.
 4. **Adversarial Diff Interrogation (`${PLUGIN_ROOT}/resources/tactics/interrogate.md`):**
@@ -92,6 +93,10 @@ Write `<TRACK_DIR>/review_report.md` on disk first and share its clickable link 
 - **Location**: `path/to/file` (Lines LStart-LEnd)
 - **Failure Mechanism**: [Concrete technical explanation]
 - **Proposed Fix**: [Minimal diff or action]
+
+## Attention
+reviewed by <model>
+- [No flags | specific risky decision rows or verification gaps requiring developer attention]
 ```
 
 ---

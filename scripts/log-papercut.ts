@@ -2,16 +2,26 @@
 /**
  * Append-only self-reporting friction ("papercut") logger and aggregator for Fluctseed skills.
  *
+ * Default storage lives in user-local state (${FLUCTSEED_STATE_DIR:-${XDG_STATE_HOME:-~/.local/state}/fluctseed}/papercuts.tsv)
+ * so target Git repositories stay free of untracked tooling directories.
+ *
  * Usage:
  *   bun scripts/log-papercut.ts --skill <name> --stage <stage> --attempted <text> --expected <text> --actual <text> [--severity low|medium|high] [--file <path>]
  *   bun scripts/log-papercut.ts --summary [--file <path>] [--json]
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { sanitizeTsvCell } from "./lib/repo.ts";
 
-const DEFAULT_FILE = path.join(".fluctseed", "papercuts.tsv");
+export function defaultPapercutFile(): string {
+  const baseDir =
+    process.env.FLUCTSEED_STATE_DIR ||
+    path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state"), "fluctseed");
+  return path.join(baseDir, "papercuts.tsv");
+}
+
 const HEADER = "ts\tskill\tversion\tstage\tseverity\tattempted\texpected\tactual\n";
 const VALID_SEVERITIES = new Set(["low", "medium", "high"]);
 
@@ -42,7 +52,7 @@ function readPluginVersion(): string {
   }
 }
 
-export function summarizePapercuts(file = DEFAULT_FILE): PapercutSummary {
+export function summarizePapercuts(file = defaultPapercutFile()): PapercutSummary {
   const bySeverity = { high: 0, medium: 0, low: 0 };
   const bySkill: Record<string, number> = {};
   const entries: PapercutSummary["recent"] = [];
@@ -76,7 +86,7 @@ function main(): number {
   const argv = process.argv.slice(2);
   let summaryMode = false;
   let jsonOut = false;
-  let file = DEFAULT_FILE;
+  let file = defaultPapercutFile();
   let skill = "";
   let stage = "";
   let severity = "medium";
@@ -111,6 +121,9 @@ function main(): number {
       else if (arg === "-h" || arg === "--help") {
         console.error(
           "Usage:\n  bun scripts/log-papercut.ts --skill <name> --stage <stage> --attempted <text> --expected <text> --actual <text> [--severity low|medium|high] [--file <path>]\n  bun scripts/log-papercut.ts --summary [--file <path>] [--json]",
+        );
+        console.error(
+          "Default file: ${FLUCTSEED_STATE_DIR:-${XDG_STATE_HOME:-~/.local/state}/fluctseed}/papercuts.tsv",
         );
         return 0;
       } else {

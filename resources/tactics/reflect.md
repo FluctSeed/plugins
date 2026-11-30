@@ -13,7 +13,7 @@ Read only the current workspace's session log; never scan unrelated project dire
 - **Antigravity**: `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`
 - **Claude Code**: `~/.claude/projects/<slug>/<session-id>.jsonl`
 - **Codex CLI**: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` matching the current `cwd`
-- **Papercut Log**: Inspect `.fluctseed/papercuts.tsv` via `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts" --summary` when present to capture reported skill or script friction across recent runs.
+- **Papercut Log**: Inspect user-local papercuts via `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts" --summary` when present to capture reported skill or script friction across recent runs.
 - If no transcript file is accessible, construct a concise factual digest of the current session's mistakes, pivots, and tool failures.
 
 ## 2. Parallel Three-Lens Review

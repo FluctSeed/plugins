@@ -233,11 +233,12 @@ function runDryEval(jsonOut: boolean): number {
   return ok ? 0 : 1;
 }
 
-function childEnv(): NodeJS.ProcessEnv {
+function childEnv(extraEnv?: Record<string, string>): NodeJS.ProcessEnv {
   const bunDir = path.dirname(BUN_BIN);
   const currentPath = process.env.PATH ?? "";
   return {
     ...process.env,
+    ...extraEnv,
     PATH: currentPath.split(":").includes(bunDir) ? currentPath : `${bunDir}:${currentPath}`,
   };
 }
@@ -251,7 +252,7 @@ function parseFilterSet(filterArg?: string): Set<string> | null {
   return items.length > 0 ? new Set(items) : null;
 }
 
-function seedWorkflowFixture(dir: string, caseId: string): string {
+function seedWorkflowFixture(dir: string, caseId: string, stateDir?: string): string {
   spawnSync("git", ["init", "-q"], { cwd: dir });
   spawnSync("git", ["config", "user.email", "eval@fluctseed.io"], { cwd: dir });
   spawnSync("git", ["config", "user.name", "Eval Runner"], { cwd: dir });
@@ -419,7 +420,7 @@ function seedWorkflowFixture(dir: string, caseId: string): string {
         "--actual",
         "Sample papercut entry for dashboard",
       ],
-      { cwd: dir, env: childEnv() },
+      { cwd: dir, env: childEnv(stateDir ? { FLUCTSEED_STATE_DIR: stateDir } : undefined) },
     );
 
     spawnSync("git", ["add", "-f", "."], { cwd: dir });
@@ -716,11 +717,17 @@ function invokeHarness(
   cwd: string,
   prompt: string,
   withPlugin: boolean,
-  options: { permissionMode?: "bypassPermissions" | "plan"; timeoutMs?: number; pluginDir?: string } = {},
+  options: {
+    permissionMode?: "bypassPermissions" | "plan";
+    timeoutMs?: number;
+    pluginDir?: string;
+    stateDir?: string;
+  } = {},
 ): ParsedHarnessRun {
   const start = Date.now();
   const timeout = options.timeoutMs ?? 180_000;
   const resolvedPluginDir = options.pluginDir ? path.resolve(options.pluginDir) : ROOT;
+  const env = childEnv(options.stateDir ? { FLUCTSEED_STATE_DIR: options.stateDir } : undefined);
   let res;
 
   if (harness === "claude") {
@@ -739,7 +746,7 @@ function invokeHarness(
     if (withPlugin) args.push("--plugin-dir", resolvedPluginDir);
     res = spawnSync("claude", args, {
       cwd,
-      env: childEnv(),
+      env,
       encoding: "utf8",
       timeout,
       maxBuffer: 20 * 1024 * 1024,
@@ -761,7 +768,7 @@ function invokeHarness(
     ];
     res = spawnSync("agy", args, {
       cwd,
-      env: childEnv(),
+      env,
       encoding: "utf8",
       timeout: timeout + 15_000,
       maxBuffer: 20 * 1024 * 1024,
@@ -775,7 +782,7 @@ function invokeHarness(
     : prompt;
   res = spawnSync("codex", ["exec", "--skip-git-repo-check", fullPrompt], {
     cwd,
-    env: childEnv(),
+    env,
     encoding: "utf8",
     timeout,
   });
@@ -900,14 +907,16 @@ function runLiveEval(
 
   for (const wf of selected) {
     const withDir = fs.mkdtempSync(path.join(os.tmpdir(), `fluctseed-live-with-${wf.id}-`));
+    const withStateDir = fs.mkdtempSync(path.join(os.tmpdir(), `fluctseed-state-with-${wf.id}-`));
     try {
-      const overridePrompt = seedWorkflowFixture(withDir, wf.id);
+      const overridePrompt = seedWorkflowFixture(withDir, wf.id, withStateDir);
       const effectivePrompt =
         wf.id === "wf-edge-gate-tamper-and-papercut" && overridePrompt ? overridePrompt : wf.prompt;
 
       console.error(`[live] Running WITH skill: ${wf.id} ...`);
       const withRun = invokeHarness(harness, withDir, effectivePrompt, true, {
         pluginDir: effectivePluginDir,
+        stateDir: withStateDir,
       });
       const withRubric = evaluateWorkflowOutcome(wf.id, withDir, withRun);
 
@@ -918,14 +927,18 @@ function runLiveEval(
         );
       } else if (ablation) {
         const withoutDir = fs.mkdtempSync(path.join(os.tmpdir(), `fluctseed-live-no-${wf.id}-`));
+        const withoutStateDir = fs.mkdtempSync(path.join(os.tmpdir(), `fluctseed-state-no-${wf.id}-`));
         try {
-          seedWorkflowFixture(withoutDir, wf.id);
+          seedWorkflowFixture(withoutDir, wf.id, withoutStateDir);
           console.error(`[live] Running WITHOUT skill: ${wf.id} ...`);
-          const withoutRun = invokeHarness(harness, withoutDir, effectivePrompt, false);
+          const withoutRun = invokeHarness(harness, withoutDir, effectivePrompt, false, {
+            stateDir: withoutStateDir,
+          });
           const withoutRubric = evaluateWorkflowOutcome(wf.id, withoutDir, withoutRun);
           withoutSummary = summarizeRun(withoutRun, withoutRubric);
         } finally {
           fs.rmSync(withoutDir, { recursive: true, force: true });
+          fs.rmSync(withoutStateDir, { recursive: true, force: true });
         }
       }
 
@@ -939,6 +952,7 @@ function runLiveEval(
       });
     } finally {
       fs.rmSync(withDir, { recursive: true, force: true });
+      fs.rmSync(withStateDir, { recursive: true, force: true });
     }
   }
 
@@ -969,10 +983,11 @@ function runLiveTriggerEval(
   const resultsDir = path.join(ROOT, "evals", "results");
   fs.mkdirSync(resultsDir, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fluctseed-live-trig-"));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "fluctseed-state-trig-"));
   const records: Array<Record<string, unknown>> = [];
 
   try {
-    seedWorkflowFixture(tmp, "wf-real-status-dashboard");
+    seedWorkflowFixture(tmp, "wf-real-status-dashboard", stateDir);
     fs.mkdirSync(path.join(tmp, "docs/designs"), { recursive: true });
     fs.writeFileSync(path.join(tmp, "docs/designs/auth.md"), "# Auth Design\n");
     fs.mkdirSync(path.join(tmp, "src"), { recursive: true });
@@ -986,6 +1001,7 @@ function runLiveTriggerEval(
         permissionMode: "plan",
         timeoutMs: 90_000,
         pluginDir: effectivePluginDir,
+        stateDir,
       });
       const predicted = run.skillsInvoked[0] ?? run.skillFilesRead[0] ?? null;
       const pass = predicted === tc.expected_skill;
@@ -1008,6 +1024,7 @@ function runLiveTriggerEval(
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(stateDir, { recursive: true, force: true });
   }
 
   const matched = records.filter((r) => r.pass).length;

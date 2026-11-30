@@ -121,9 +121,9 @@ fluctseed-plugin/
     ├── prepare-audit-context.ts    # Monorepo Conductor & AuditContext Builder
     ├── capture-verify-log.ts       # Runtime Test/Build Log & GitHEAD Recorder
     ├── log.sh                      # Append-Only decisions.tsv Logger
-    ├── log-papercut.ts             # Self-Reporting Skill Friction Logger & Summary
+    ├── log-papercut.ts             # User-Local Skill Friction Logger & Summary
     ├── resume.ts                   # Setup Resumption & Inheritance Checker
-    ├── check-plan.ts               # Phased plan.md Structural Validator
+    ├── check-plan.ts               # Track & Program Plan Structural Validator
     ├── lint-skills.ts              # Static Skill, Budget, Trigger & Link Linter
     ├── eval-skills.ts              # Trigger Disambiguation & Clean-Room Ablation Runner
     ├── worktree-audit.sh           # Read-Only Git Worktree Prune Auditor

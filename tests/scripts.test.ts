@@ -18,9 +18,15 @@ function makeTempRepo(): string {
   return tmp;
 }
 
-function runScript(scriptRel: string, args: string[], cwd = ROOT) {
+function runScript(
+  scriptRel: string,
+  args: string[],
+  cwd = ROOT,
+  extraEnv?: Record<string, string>,
+) {
   return spawnSync(BUN, [path.join(ROOT, scriptRel), ...args], {
     cwd,
+    env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
     encoding: "utf8",
   });
 }
@@ -238,6 +244,41 @@ describe("check-plan.ts & gate-check.ts", () => {
     const ambig = runScript("scripts/gate-check.ts", ["--status", "shared_20261130"], repo);
     expect(ambig.status).toBe(1);
     expect(JSON.parse(ambig.stdout).error).toContain("Ambiguous track");
+
+    // Multi-PR Program plan schema must also validate cleanly (or fail when Verify, live. is omitted)
+    const progPlan = path.join(repo, "program_plan.md");
+    fs.writeFileSync(
+      progPlan,
+      [
+        "# Auth Migration Program",
+        "",
+        "## How to read this",
+        "- Check boxes only with real evidence.",
+        "",
+        "## Program checklist",
+        "- [ ] Arm checks",
+        "",
+        "## Build core auth (pr-1)",
+        "**Verify, unit.**",
+        "- [ ] Run bun test",
+        "**Verify, live.**",
+        "- [ ] Run live CLI probe",
+        "**Verify, perf.**",
+        "- [ ] Check p95 latency",
+        "",
+        "## Close the program",
+        "- [ ] Every box checked",
+        "",
+      ].join("\n"),
+    );
+    expect(runScript("scripts/check-plan.ts", [progPlan], repo).status).toBe(0);
+
+    const invalidProgPlan = path.join(repo, "invalid_program_plan.md");
+    fs.writeFileSync(
+      invalidProgPlan,
+      fs.readFileSync(progPlan, "utf8").replace("**Verify, live.**\n- [ ] Run live CLI probe\n", ""),
+    );
+    expect(runScript("scripts/check-plan.ts", [invalidProgPlan], repo).status).toBe(1);
   });
 });
 
@@ -276,15 +317,14 @@ describe("capture-verify-log.ts & log-papercut.ts", () => {
     expect(JSON.parse(fail.stdout).exit_code).toBe(3);
   });
 
-  test("log-papercut escapes TSV formulas and aggregates summary JSON", () => {
+  test("log-papercut defaults to FLUCTSEED_STATE_DIR outside repo, escapes TSV formulas, and aggregates summary JSON", () => {
     const repo = makeTempRepo();
-    const tsvPath = path.join(repo, ".fluctseed/papercuts.tsv");
+    const stateDir = makeTempRepo();
+    const expectedTsv = path.join(stateDir, "papercuts.tsv");
 
     const add1 = runScript(
       "scripts/log-papercut.ts",
       [
-        "--file",
-        tsvPath,
         "--skill",
         "implement",
         "--stage",
@@ -299,9 +339,11 @@ describe("capture-verify-log.ts & log-papercut.ts", () => {
         "+error output\twith tab",
       ],
       repo,
+      { FLUCTSEED_STATE_DIR: stateDir },
     );
     expect(add1.status).toBe(0);
-    const raw = fs.readFileSync(tsvPath, "utf8");
+    expect(fs.existsSync(path.join(repo, ".fluctseed"))).toBe(false);
+    const raw = fs.readFileSync(expectedTsv, "utf8");
     const rows = raw.trim().split("\n");
     expect(rows.length).toBe(2);
     expect(rows[1]).toContain("'=CMD() injection check line2");
@@ -309,8 +351,9 @@ describe("capture-verify-log.ts & log-papercut.ts", () => {
 
     const sum = runScript(
       "scripts/log-papercut.ts",
-      ["--summary", "--file", tsvPath, "--json"],
+      ["--summary", "--json"],
       repo,
+      { FLUCTSEED_STATE_DIR: stateDir },
     );
     expect(sum.status).toBe(0);
     const summary = JSON.parse(sum.stdout);

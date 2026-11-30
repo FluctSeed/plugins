@@ -54,7 +54,7 @@ bun "${PLUGIN_ROOT}/scripts/resume.ts" --conductor-dir "<CONDUCTOR_DIR>"
 ```
 
 Inspect the JSON output:
-- If `setup_complete` is `true`, report that `<CONDUCTOR_DIR>/index.md` and all required governance files are already initialized, offer to refresh **Section 2.7 (Directory Architecture Contracts)**, or halt.
+- If `setup_complete` is `true`, report that `<CONDUCTOR_DIR>/index.md` and all required governance files are already initialized, offer to refresh **Section 2.5 (Directory Architecture Contracts)**, or halt.
 - If partial setup exists, list completed files and ask a single Yes/No question to resume from `next_step`.
 
 ---
@@ -65,34 +65,25 @@ Inspect the JSON output:
    - **Brownfield:** Presence of dependency manifests (`package.json`, `go.mod`, `requirements.txt`, `pyproject.toml`, `pom.xml`, `Cargo.toml`) or source directories (`src/`, `app/`, `lib/`, `cmd/`). Check `git status --porcelain` (excluding `conductor/`) and warn if uncommitted work exists.
    - **Greenfield:** No existing source or dependency manifests.
 2. **Execute Maturity Discovery:**
-   - **If Brownfield:** Ask permission to run a read-only scan, then inspect tracked files via `git ls-files` and manifests to infer the tech stack and build/test commands (`npm test`, `pytest`, `go test ./...`, `cargo test`, etc.).
+   - **If Brownfield:** Immediately run a read-only scan via `git ls-files` and manifests (no confirmation prompt needed for read-only discovery) to infer the tech stack, product scope, and build/test commands (`npm test`, `bun test`, `pytest`, `go test ./...`, `cargo test`, etc.).
    - **If Greenfield:** Run `git init` if `.git` is absent, then ask one open-ended question: *"What do you want to build?"*
 
-### 2.1 Product Definition (`<CONDUCTOR_DIR>/product.md`)
-1. Propose a Project Title and 1-paragraph summary from discovery or the user's concept and confirm.
-2. Ask the user to select **Interactive Mode** (up to 4 sequential questions) or **Autogenerate Mode**.
-3. Write `<CONDUCTOR_DIR>/product.md` first, link it in chat, and ask to **Approve**, **Revise**, or **Refine**.
+### 2.1 Product, Guidelines & Stack Definition (`product.md`, `product-guidelines.md`, `tech-stack.md`)
+- **If Brownfield (Proceed, then present):** Draft inferred `<CONDUCTOR_DIR>/product.md`, `<CONDUCTOR_DIR>/product-guidelines.md` (offering root inheritance automatically if `conductor/product-guidelines.md` exists in a monorepo), and `<CONDUCTOR_DIR>/tech-stack.md` in one pass, link all three files in chat, and ask a single confirmation question (`(Recommended) Approve context docs and continue`, `Revise docs`).
+- **If Greenfield:** Gather core product goals and stack choices sequentially (up to 3 concise questions), write `<CONDUCTOR_DIR>/product.md`, `<CONDUCTOR_DIR>/product-guidelines.md`, and `<CONDUCTOR_DIR>/tech-stack.md`, link them in chat, and confirm once.
 
-### 2.2 Product Guidelines (`<CONDUCTOR_DIR>/product-guidelines.md`)
-1. If initializing a monorepo module and root `conductor/product-guidelines.md` exists, offer to inherit the root guidelines or create a module override.
-2. Otherwise offer **Interactive Mode** or **Autogenerate Mode**, write `<CONDUCTOR_DIR>/product-guidelines.md`, and confirm.
-
-### 2.3 Technology Stack (`<CONDUCTOR_DIR>/tech-stack.md`)
-1. Confirm the inferred stack (Brownfield) or gather language/framework/storage choices (Greenfield).
-2. Write `<CONDUCTOR_DIR>/tech-stack.md`.
-
-### 2.4 Code Style Guides (`<CONDUCTOR_DIR>/code_styleguides/`)
+### 2.2 Code Style Guides (`<CONDUCTOR_DIR>/code_styleguides/`)
 1. Propose matching style guides from `${PLUGIN_ROOT}/resources/styleguides/` (`general.md`, `typescript.md`, `javascript.md`, `python.md`, `go.md`, `cpp.md`, `csharp.md`, `dart.md`, `ruby.md`, `html-css.md`). In a monorepo module, offer inheriting root `conductor/code_styleguides/` or copying module-specific guides.
 2. Copy selected `.md` files into `<CONDUCTOR_DIR>/code_styleguides/`.
 
-### 2.5 Enterprise Security Policy (`<CONDUCTOR_DIR>/security-policy.md`)
+### 2.3 Enterprise Security Policy (`<CONDUCTOR_DIR>/security-policy.md`)
 1. Explain that `security-policy.md` defines mandatory invariants (secrets hygiene, boundary parsing, authz checks, dependency rules) checked during both zero-context design audits and code reviews.
 2. Copy `${PLUGIN_ROOT}/resources/templates/security-policy.md` to `<CONDUCTOR_DIR>/security-policy.md` (or inherit root `conductor/security-policy.md` for a monorepo module) and apply any requested organization rules.
 
-### 2.6 Workflow Configuration (`<CONDUCTOR_DIR>/workflow.md`)
+### 2.4 Workflow Configuration (`<CONDUCTOR_DIR>/workflow.md`)
 1. Copy `${PLUGIN_ROOT}/resources/templates/workflow.md` to `<CONDUCTOR_DIR>/workflow.md` (or inherit root `conductor/workflow.md`) and adapt `Development Commands` to the project's real build, lint, and test commands.
 
-### 2.7 Directory Architecture Contracts (`README.md` Bootstrap)
+### 2.5 Directory Architecture Contracts (`README.md` Bootstrap)
 1. **Brownfield:** Recommend generating directory-level `README.md` contracts (`Interface`, `Invariants`, `Side Effects` with `[file:symbol]` citations).
 2. **Greenfield:** Offer generating the root `README.md` blueprint contract now or deferring until source directories exist.
 3. **Execution (when approved):**

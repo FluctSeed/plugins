@@ -1,15 +1,13 @@
 #!/usr/bin/env bun
-// Validates a Fluctseed track plan.md file against the phased task schema:
-// 1. H1 title present
-// 2. Throughput Checkpoint section present
-// 3. At least one "## Phase" heading present (with valid [human-gate] / [checkpoint: <sha>] tags)
-// 4. Valid task checkboxes (- [ ], - [~], - [x]) with no malformed checkbox markers
-// 5. Phase Verification & Checkpoint task present
+// Validates a Fluctseed plan file across both supported schemas:
+// - Track plan ("track"): H1, Throughput Checkpoint, "## Phase" headings ([human-gate] / [checkpoint: <sha>]), checkboxes, and Phase Verification & Checkpoint task.
+// - Multi-PR program plan ("program"): H1, "## How to read this", "## Program checklist", checkboxes, Verify unit/live/perf blocks, and "## Close the program".
 
 import fs from "node:fs";
 
 export interface PlanCheckResult {
   ok: boolean;
+  format: "track" | "program";
   phaseCount: number;
   taskCount: number;
   problems: string[];
@@ -26,6 +24,12 @@ export function validatePlanFile(file: string): PlanCheckResult {
 
   let hasH1 = false;
   let hasThroughput = false;
+  let hasHowToRead = false;
+  let hasProgramChecklist = false;
+  let hasCloseProgram = false;
+  let hasVerifyUnit = false;
+  let hasVerifyLive = false;
+  let hasVerifyPerf = false;
   let phaseCount = 0;
   let taskCount = 0;
   let checkpointTaskCount = 0;
@@ -43,6 +47,13 @@ export function validatePlanFile(file: string): PlanCheckResult {
 
     if (/^#\s+\S+/.test(line)) hasH1 = true;
     if (/^#{2,3}\s+.*Throughput Checkpoint/i.test(line)) hasThroughput = true;
+    if (/^##\s+How to read this\b/i.test(line)) hasHowToRead = true;
+    if (/^##\s+Program checklist\b/i.test(line)) hasProgramChecklist = true;
+    if (/^##\s+Close the program\b/i.test(line)) hasCloseProgram = true;
+    if (/\*\*Verify,\s*unit\.\*\*/i.test(line)) hasVerifyUnit = true;
+    if (/\*\*Verify,\s*live\.\*\*/i.test(line)) hasVerifyLive = true;
+    if (/\*\*Verify,\s*perf\.\*\*/i.test(line)) hasVerifyPerf = true;
+
     if (/^##\s+Phase\b/i.test(line)) {
       phaseCount++;
       for (const m of line.matchAll(/\[([^\]]+)\]/g)) {
@@ -71,13 +82,26 @@ export function validatePlanFile(file: string): PlanCheckResult {
     }
   }
 
-  if (!hasH1) fail(1, "missing H1 title ('# ...')");
-  if (!hasThroughput) fail(1, "missing 'Throughput Checkpoint' section");
-  if (phaseCount === 0) fail(1, "missing '## Phase ...' section");
-  if (taskCount === 0) fail(1, "no checkbox tasks ('- [ ] ...') found");
-  if (checkpointTaskCount === 0) fail(1, "missing Phase Verification & Checkpoint task");
+  const format: "track" | "program" =
+    phaseCount === 0 && (hasProgramChecklist || hasHowToRead) ? "program" : "track";
 
-  return { ok: problems.length === 0, phaseCount, taskCount, problems };
+  if (!hasH1) fail(1, "missing H1 title ('# ...')");
+  if (taskCount === 0) fail(1, "no checkbox tasks ('- [ ] ...') found");
+
+  if (format === "program") {
+    if (!hasHowToRead) fail(1, "missing '## How to read this' section");
+    if (!hasProgramChecklist) fail(1, "missing '## Program checklist' section");
+    if (!hasCloseProgram) fail(1, "missing '## Close the program' section");
+    if (!hasVerifyUnit) fail(1, "missing '**Verify, unit.**' block");
+    if (!hasVerifyLive) fail(1, "missing '**Verify, live.**' block");
+    if (!hasVerifyPerf) fail(1, "missing '**Verify, perf.**' block");
+  } else {
+    if (!hasThroughput) fail(1, "missing 'Throughput Checkpoint' section");
+    if (phaseCount === 0) fail(1, "missing '## Phase ...' section");
+    if (checkpointTaskCount === 0) fail(1, "missing Phase Verification & Checkpoint task");
+  }
+
+  return { ok: problems.length === 0, format, phaseCount, taskCount, problems };
 }
 
 function main(): number {

@@ -79,9 +79,7 @@ Follow `${PLUGIN_ROOT}/resources/tactics/design-draft.md` (with `<MODULE_ROOT>` 
      "human_gate_approved": false
    }
    ```
-3. For non-trivial `feature`, `mvp`, or `refactor` tracks, ask the developer to select a **Drafting Cadence**:
-   - `(Recommended) Consolidated spec.md draft` (write the complete initial `spec.md` in one pass for review)
-   - `Section-by-Section interactive drafting` (approve `Why & Goals`, `Technical Design`, and `Alternatives Considered` step by step per `${PLUGIN_ROOT}/resources/tactics/design-draft.md`)
+3. Draft `<TRACK_DIR>/spec.md` directly in one consolidated pass by default (use section-by-section interactive drafting from `${PLUGIN_ROOT}/resources/tactics/design-draft.md` only if the developer explicitly requests step-by-step section approval).
 4. Resolve any remaining architectural trade-offs (`Author Decides Architecture`), then write `<TRACK_DIR>/spec.md` following `${PLUGIN_ROOT}/resources/templates/design_doc.md` and the matching standard in `${PLUGIN_ROOT}/resources/standards/`:
    - `## Why` (Overview & Problem Statement)
    - `## Goals & Non-Goals`
@@ -90,26 +88,25 @@ Follow `${PLUGIN_ROOT}/resources/tactics/design-draft.md` (with `<MODULE_ROOT>` 
    - `## Alternatives Considered` (carried from `concepts_brief.md` plus rejected spec options)
    - `## Acceptance Criteria & Verification Surface`
 5. If `concepts_brief.md` was ingested, reconcile `<TRACK_DIR>/spec.md` against `concepts_brief.md` (`design-draft.md` Step 6.1) and flag any contradiction or new architectural interface before proceeding.
-6. Link `<TRACK_DIR>/spec.md` in chat and ask via single-select gate whether to **Approve `spec.md` and Draft `plan.md`** or **Revise `spec.md`**.
+6. Proceed directly to Section 3 (`plan.md`) without pausing unless unresolved architectural trade-offs remain or the developer explicitly requested pre-plan `spec.md` review.
 
 ---
 
 ## 3. Phased Plan Generation & Structural Validation (`<TRACK_DIR>/plan.md`)
 
-1. Read confirmed `<TRACK_DIR>/spec.md` and `workflow.md`, then write `<TRACK_DIR>/plan.md` containing:
+1. Read `<TRACK_DIR>/spec.md` and `workflow.md`, then write `<TRACK_DIR>/plan.md` containing:
    - `# Implementation Plan: <Track Title>`
    - `## Throughput Checkpoint` (`${PLUGIN_ROOT}/resources/playbooks/feature.md`: blocking first steps, independent workstreams, shared mutable state, smallest verifiable decomposition)
    - `## Phase 1: ...` (and subsequent `## Phase N: ...` sections) with checkbox tasks (`- [ ] Task: ...`), ensuring behavioral Red reproduction/check tasks precede Green implementation tasks and ending each phase with `- [ ] Task: Phase Verification & Checkpoint (see workflow.md)`. Phases run uninterrupted without human pauses by default; append `[human-gate]` to a `## Phase N: ... [human-gate]` heading **only** when the developer explicitly requests a manual/visual review pause for that specific phase (never add `[human-gate]` unprompted).
-2. Validate `<TRACK_DIR>/plan.md` structurally before review:
+2. Validate `<TRACK_DIR>/plan.md` structurally before audit:
    ```bash
    bun "${PLUGIN_ROOT}/scripts/check-plan.ts" "<TRACK_DIR>/plan.md"
    ```
-   Fix any reported formatting issues until `check-plan.ts` exits `0`.
-3. Link `<TRACK_DIR>/plan.md` in chat and ask whether to **Proceed to 5-Stage Zero-Context Cross-Verification** or **Revise `plan.md`**.
+   Fix any reported formatting issues until `check-plan.ts` exits `0`, then advance directly to Section 4 (zero-context audit) without adding an extra pre-audit confirmation prompt.
 
 ---
 
-## 4. 5-Stage Zero-Context Subagent Cross-Verification
+## 4. Zero-Context Subagent Cross-Verification (Stages 5 to 9 & Bug/Chore Fast-Track)
 
 Subject `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` to isolated subagent review (`${PLUGIN_ROOT}/resources/tactics/design-review.md` and `design-review-loop.md`):
 - **Antigravity:** `invoke_subagent` with `TypeName` (`zoom-out`, `inventive-catalyst`, `comprehension`, `design-critic`, `structural`, `style`, `implementation-readiness`, `codebase-details`).
@@ -117,24 +114,24 @@ Subject `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` to isolated subagent rev
 - **Codex CLI:** `spawn_agent` (read-only explorer role) reading `${PLUGIN_ROOT}/agents/<name>.md` first.
 
 > [!IMPORTANT]
-> Never review your own draft inside the primary session context. Keep Stages 5, 6, 7, 8, and 9 sequential (parallelizing only reviewers within the same stage).
+> Never review your own draft inside the primary session context. Default to **Consolidated Uninterrupted Audit** (only run Stage-by-Stage interactively if explicitly requested by the developer). Keep active stages sequential (parallelizing only reviewers within the same stage).
 
-### 4.1 Stage Binding (`FeatureRange` & `DetailedRange`)
-1. **Stage 5 (`Zoom Out`):** Spawn `zoom-out` on `<TRACK_DIR>/spec.md` with `${PLUGIN_ROOT}/resources/standards/zoom-out-standard.md` + `audit_context`.
-2. **Stage 6 (`Comprehension Test`):** Spawn `comprehension` on `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` **with NO `audit_context`** (and in Codex CLI explicitly instruct ignoring repository `AGENTS.md`) to test standalone clarity and produce the fresh-eyes paraphrase.
-3. **Stage 7 (`Critic Review`):** Spawn `design-critic`, `structural`, and `style` in parallel on `<TRACK_DIR>/spec.md` with `audit_context` and the standard matching `metadata.json` `"type"`:
-   - `feature`, `bug`, `perf`, or `chore`: `${PLUGIN_ROOT}/resources/standards/feature-spec-standard.md`
-   - `mvp` (or research/greenfield bets): `${PLUGIN_ROOT}/resources/standards/feature-spec-standard.md` + `${PLUGIN_ROOT}/resources/standards/heilmeier-standard.md`
-   - `refactor` (or migration/rewrite): `${PLUGIN_ROOT}/resources/standards/re-implementation-standard.md`
-4. **Stage 8 (`Inventive Catalyst`):** Spawn `inventive-catalyst` on `<TRACK_DIR>/spec.md` with `${PLUGIN_ROOT}/resources/standards/zoom-out-standard.md` + `audit_context`.
-5. **Stage 9 (`Implementation Readiness`):** Spawn `implementation-readiness`, `codebase-details`, and `style` in parallel on `<TRACK_DIR>/plan.md` with `${PLUGIN_ROOT}/resources/standards/implementation-readiness-standard.md` + `audit_context`.
-
-*(Offer the developer a single-select choice between **Consolidated Uninterrupted Audit (Stages 5 to 9)** and **Interactive Stage-by-Stage Review** before launching Stage 5.)*
+### 4.1 Stage Binding (`FeatureRange`, `DetailedRange` & Fast-Track Scope)
+- **Fast-Track Audit (`bug` or `chore` touching `<= 2` files with zero architectural, domain-model, or security-boundary changes):** Write a concise `spec.md` + single-phase `plan.md`, run **Stage 9 (`implementation-readiness` + `codebase-details`)** only (skipping Stages 5 to 8), record the result in `<TRACK_DIR>/design_audit_report.md`, and proceed to the mandatory **Stage 3 Human Gate Lock** (`gate-check.ts --approve`).
+- **Full Audit (all `feature`, `mvp`, `refactor`, `perf`, or multi-file tracks):**
+  1. **Stage 5 (`Zoom Out`):** Spawn `zoom-out` on `<TRACK_DIR>/spec.md` with `${PLUGIN_ROOT}/resources/standards/zoom-out-standard.md` + `audit_context`.
+  2. **Stage 6 (`Comprehension Test`):** Spawn `comprehension` on `<TRACK_DIR>/spec.md` and `<TRACK_DIR>/plan.md` **with NO `audit_context`** (and in Codex CLI explicitly instruct ignoring repository `AGENTS.md`) to test standalone clarity and produce the fresh-eyes paraphrase.
+  3. **Stage 7 (`Critic Review`):** Spawn `design-critic`, `structural`, and `style` in parallel on `<TRACK_DIR>/spec.md` with `audit_context` and the standard matching `metadata.json` `"type"`:
+     - `feature`, `bug`, `perf`, or `chore`: `${PLUGIN_ROOT}/resources/standards/feature-spec-standard.md`
+     - `mvp` (or research/greenfield bets): `${PLUGIN_ROOT}/resources/standards/feature-spec-standard.md` + `${PLUGIN_ROOT}/resources/standards/heilmeier-standard.md`
+     - `refactor` (or migration/rewrite): `${PLUGIN_ROOT}/resources/standards/re-implementation-standard.md`
+  4. **Stage 8 (`Inventive Catalyst`):** Spawn `inventive-catalyst` on `<TRACK_DIR>/spec.md` with `${PLUGIN_ROOT}/resources/standards/zoom-out-standard.md` + `audit_context`.
+  5. **Stage 9 (`Implementation Readiness`):** Spawn `implementation-readiness`, `codebase-details`, and `style` in parallel on `<TRACK_DIR>/plan.md` with `${PLUGIN_ROOT}/resources/standards/implementation-readiness-standard.md` + `audit_context`.
 
 ### 4.2 Primary Session Resolution (`design_audit_report.md`)
 1. Follow `${PLUGIN_ROOT}/resources/tactics/design-resolve.md`. Classify every finding as `PROPOSE FIX`, `CONTEST` (citing checkable `[file:symbol]` or `<CONDUCTOR_DIR>/` evidence), `ESCALATE`, or `DECLINE`.
-2. Write the consolidated report (including reviewer completion status, Stage 6 paraphrase, and all classified findings) to **`<TRACK_DIR>/design_audit_report.md`**.
-3. Present the Resolution Gate (`(Recommended) Apply all proposed fixes`, `Review findings one by one`, `Edit manually`, or `Continue without changes`), apply approved edits to `spec.md` and `plan.md`, and re-run `bun "${PLUGIN_ROOT}/scripts/check-plan.ts" "<TRACK_DIR>/plan.md"`.
+2. Write the consolidated report (including reviewer completion status, Stage 6 paraphrase when run, and all classified findings) to **`<TRACK_DIR>/design_audit_report.md`**.
+3. If findings exist, present the Resolution Gate (`(Recommended) Apply all proposed fixes`, `Review findings one by one`, `Edit manually`, or `Continue without changes`), apply approved edits to `spec.md` and `plan.md`, and re-run `bun "${PLUGIN_ROOT}/scripts/check-plan.ts" "<TRACK_DIR>/plan.md"`. If zero findings exist, advance directly to Section 5.
 
 ---
 

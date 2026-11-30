@@ -38,7 +38,7 @@ For each target `<CONDUCTOR_DIR>`:
    - Count phases and `[x]` / `[~]` / `[ ]` tasks in `<TRACK_DIR>/plan.md`.
    - Count rows and read the latest entry in `<TRACK_DIR>/decisions.tsv` (if present).
    - Read the last `[VERIFY END]` line in `<TRACK_DIR>/verification.log` (if present) to extract `ExitCode`, `GitHEAD`, and `OutputSHA256`.
-3. If `.fluctseed/papercuts.tsv` exists, optionally run `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts" --summary` to include open skill/script friction counts in the dashboard.
+3. Optionally run `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts" --summary` to include open user-local skill/script friction counts in the dashboard when present.
 
 ---
 

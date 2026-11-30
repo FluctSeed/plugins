@@ -33,10 +33,10 @@ On-Demand References (read only at the step that needs them; do not preload all 
      - Verification failures that remain unresolved after two targeted root-cause debug cycles,
      - External or irreversible side effects (external deploys, destructive git resets, external chat/ticket writes), or
      - Any required change to `spec.md`, `plan.md` task structure, `tech-stack.md`, or `security-policy.md`.
-3. **Subagent Delegation (`${PLUGIN_ROOT}/agents/implementer.md`):**
-   - When delegating scoped subtasks (`invoke_subagent` `implementer` in Antigravity, `Agent` `fluctseed:implementer` in Claude Code, or `spawn_agent` reading `${PLUGIN_ROOT}/agents/implementer.md` in Codex CLI), pass the resolved path to `${PLUGIN_ROOT}/resources/tactics/execution-mode.md` plus consolidated scope (`spec.md`, `plan.md` slice, target files, and named domain data shape).
+3. **Subagent Delegation by Default (`${PLUGIN_ROOT}/agents/implementer.md`):**
+   - Delegate multi-file or multi-task `feature`/`refactor` code-writing by default to `implementer` (`invoke_subagent` `implementer` in Antigravity, `Agent` `fluctseed:implementer` in Claude Code, or `spawn_agent` reading `${PLUGIN_ROOT}/agents/implementer.md` in Codex CLI) to protect parent context (`principle-guard-the-context-window`) and enforce review separation (`${PLUGIN_ROOT}/resources/playbooks/feature.md`). Pass the resolved path to `${PLUGIN_ROOT}/resources/tactics/execution-mode.md` plus consolidated scope (`spec.md`, `plan.md` slice, target files, and named domain data shape). Execute directly in the parent context only for small single-file mechanical edits or harnesses without subagent spawning.
 4. **Papercut Friction Logging (`papercut.md`):**
-   - If a plugin script fails unexpectedly or a skill instruction contradicts another, record the friction with `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts"` without blocking the task.
+   - Record track-scoped workflow friction in `<TRACK_DIR>/decisions.tsv` (`phase="papercut"`) and cross-session plugin/script friction via `bun "${PLUGIN_ROOT}/scripts/log-papercut.ts"` (user-local state) without blocking the task.
 
 ---
 
@@ -104,11 +104,12 @@ On-Demand References (read only at the step that needs them; do not preload all 
      - Commit (`docs(designs): synchronize '<subsystem>' living design for '<track_id>'`).
    - Update any affected directory `README.md` architecture contracts (`Interface`, `Invariants`, `Side Effects`).
    - **Synchronize Permanent Project Context (`<CONDUCTOR_DIR>/`):**
-     - Compare `<TRACK_DIR>/spec.md` against `<CONDUCTOR_DIR>/product.md`, `<CONDUCTOR_DIR>/tech-stack.md`, and `<CONDUCTOR_DIR>/product-guidelines.md` (when present locally):
-       - **`product.md`:** Propose updates if the completed track materially alters user-facing capabilities or domain workflows.
-       - **`tech-stack.md`:** Propose updates if approved libraries, storage engines, or runtimes were added or removed.
-       - **`product-guidelines.md` (High Sensitivity):** Propose updates only for deliberate brand, UX, or voice shifts, accompanied by an explicit sensitivity warning.
-     - Present a concise summary of proposed permanent-context edits and ask a single Yes/No confirmation question before modifying `product.md`, `tech-stack.md`, or `product-guidelines.md`.
+     - Compare `<TRACK_DIR>/spec.md` against `<CONDUCTOR_DIR>/product.md`, `<CONDUCTOR_DIR>/tech-stack.md`, and `<CONDUCTOR_DIR>/product-guidelines.md` (when present locally).
+     - If zero permanent-context updates are needed, skip confirmation and proceed directly.
+     - Propose edits (and ask a single Yes/No confirmation question before modifying files) only when changes are warranted:
+       - **`product.md`:** Material shifts in user-facing capabilities or domain workflows.
+       - **`tech-stack.md`:** Approved libraries, storage engines, or runtimes added or removed.
+       - **`product-guidelines.md` (High Sensitivity):** Deliberate brand, UX, or voice shifts, accompanied by an explicit sensitivity warning.
      - **Permanent-Context Purity Rule:** Distill timeless domain and stack facts only. **Never** add references or links to `tracks/<track_id>/` or `tracks.md` inside `index.md`, `product.md`, `product-guidelines.md`, `tech-stack.md`, `security-policy.md`, or `workflow.md`.
    - Commit synchronized state (`docs(conductor): synchronize project context for '<track_id>'`).
 
