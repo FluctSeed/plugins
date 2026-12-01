@@ -2,7 +2,7 @@
 name: brainstorm
 description: Use when exploring a raw or ambiguous product idea via open-ended drilling and 7-lens fresh-context stress-testing to produce concepts_brief.md or a Proposed RFC. Do not use when requirements are settled enough to draft spec.md and plan.md (use new-track instead).
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Brainstorm Skill (`brainstorm`)

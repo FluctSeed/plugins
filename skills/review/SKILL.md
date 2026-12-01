@@ -2,7 +2,7 @@
 name: review
 description: Use when running post-implementation triple verification (runtime proof, comment/slop/interrogate hygiene, drift_report.md, security check) and opening a PR, or running standalone zero-context doc audits or directory drift checks. Do not use for writing new track specs (use new-track).
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Review & PR Skill (`review`)

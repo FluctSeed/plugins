@@ -2,7 +2,7 @@
 name: revert
 description: Use when rolling back a track, phase, or task in Git while keeping plan.md, docs/designs/, and the append-only decisions.tsv audit trail synchronized. Do not use for forward fixes or status inspection.
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Revert Skill (`revert`)

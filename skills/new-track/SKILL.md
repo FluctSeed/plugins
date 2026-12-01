@@ -2,7 +2,7 @@
 name: new-track
 description: Use when formally specifying and planning a track (feature, bug, refactor, perf) into spec.md and plan.md, running Stages 5-9 zero-context audits, and locking the Stage 3 Human Gate. Do not use for open-ended ideation without track creation (use brainstorm) or standalone doc reviews (use review).
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # New Track Skill (`new-track`)

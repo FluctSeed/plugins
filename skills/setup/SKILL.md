@@ -2,7 +2,7 @@
 name: setup
 description: Use when initializing a repository or monorepo module with conductor/ context, security policy, workflow rules, docs/designs/ index, and directory README.md contracts, or when conductor/index.md is missing. Do not use for planning or implementing an individual feature or bug fix.
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Project Setup Skill (`setup`)

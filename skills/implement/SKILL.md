@@ -2,7 +2,7 @@
 name: implement
 description: Use when executing an approved track's plan.md after Stage 3 Human Gate lock with behavioral tests, runtime verification logs, living docs/designs/ sync, and decisions.tsv audit trails. Do not use before spec.md and plan.md are approved and locked (use new-track first).
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Implement Skill (`implement`)

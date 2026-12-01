@@ -2,7 +2,7 @@
 name: status
 description: Use when inspecting read-only project progress, track phase completion, Stage 3 Human Gate drift, decisions.tsv rows, and verification.log status across single or monorepo conductors. Do not use for modifying code, plans, or track state.
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Status Skill (`status`)
